@@ -1,0 +1,60 @@
+{% extends 'tienda/base.html' %}
+{% block titulo %}Cuentas bancarias y QR - {{ NOMBRE_SISTEMA }}{% endblock %}
+
+{% block contenido %}
+<a href="{% url 'gestion_pagos' %}" class="text-info small"><i class="bi bi-arrow-left"></i> Volver a pagos</a>
+<h3 class="neon-title mt-2 mb-1"><i class="bi bi-qr-code"></i> Cuentas bancarias y QR</h3>
+<p class="text-soft small mb-4">Estas cuentas se muestran a los clientes que eligen <em>Transferencia Bancaria</em> o <em>Pago por QR Deuna</em>.
+    Para el QR, descarga la imagen desde la app Deuna o la de tu banco (opción "Cobrar" / "Mi QR") y súbela aquí.
+    Las cuentas no se borran: se desactivan para conservar el historial de pagos.</p>
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <form method="POST" enctype="multipart/form-data" class="card card-custom p-4">
+            {% csrf_token %}
+            <h5 class="text-info">{% if cuenta %}Editar {{ cuenta.banco }}{% else %}Nueva cuenta o QR{% endif %}</h5>
+            {{ form.non_field_errors }}
+            {% for campo in form %}
+            <div class="mb-2">
+                {% if campo.field.widget.input_type == 'checkbox' %}
+                <div class="form-check">{{ campo }} <label class="form-check-label" for="{{ campo.id_for_label }}">{{ campo.label }}</label></div>
+                {% else %}
+                <label class="form-label small mb-1" for="{{ campo.id_for_label }}">{{ campo.label }}</label>{{ campo }}
+                {% if campo.help_text %}<div class="form-text">{{ campo.help_text }}</div>{% endif %}
+                {% endif %}
+                {{ campo.errors }}
+            </div>
+            {% endfor %}
+            <div class="d-flex gap-2 mt-2">
+                <button class="btn btn-neon rounded-pill px-4"><i class="bi bi-save me-1"></i> Guardar</button>
+                {% if cuenta %}<a href="{% url 'cuentas_bancarias' %}" class="btn btn-outline-secondary text-light rounded-pill">Cancelar</a>{% endif %}
+            </div>
+        </form>
+    </div>
+    <div class="col-lg-7">
+        <div class="card card-custom p-4">
+            <h5 class="text-info">Cuentas registradas</h5>
+            {% for c in cuentas %}
+            <div class="d-flex gap-3 align-items-center py-2 border-bottom border-secondary {% if not c.activa %}opacity-50{% endif %}">
+                {% if c.qr_imagen %}<img src="{{ c.qr_imagen.url }}" alt="QR" style="width:64px;height:64px;object-fit:contain;background:#fff;border-radius:6px;padding:2px">
+                {% else %}<div style="width:64px;height:64px" class="d-flex align-items-center justify-content-center bg-dark rounded"><i class="bi bi-bank fs-3 text-info"></i></div>{% endif %}
+                <div class="flex-grow-1 small">
+                    <div class="fw-bold">{{ c.banco }} · {{ c.get_tipo_display }} {% if not c.activa %}<span class="badge bg-secondary">Inactiva</span>{% endif %}</div>
+                    <div>{{ c.numero|default:"(solo QR)" }} · {{ c.titular }}{% if c.identificacion %} · {{ c.identificacion }}{% endif %}</div>
+                </div>
+                <a href="{% url 'cuenta_bancaria_editar' c.id %}" class="btn btn-outline-info btn-sm"><i class="bi bi-pencil"></i></a>
+                <form method="POST" action="{% url 'cuenta_bancaria_editar' c.id %}">{% csrf_token %}<input type="hidden" name="accion" value="activar">
+                    <button class="btn btn-sm {% if c.activa %}btn-outline-danger{% else %}btn-outline-success{% endif %}" title="{% if c.activa %}Desactivar{% else %}Activar{% endif %}">
+                        <i class="bi {% if c.activa %}bi-eye-slash{% else %}bi-eye{% endif %}"></i></button></form>
+            </div>
+            {% empty %}<p class="text-soft mb-0">Aún no hay cuentas. Registra la primera con el formulario.</p>{% endfor %}
+        </div>
+    </div>
+</div>
+
+<script>
+    document.querySelectorAll('main form input:not([type=hidden]):not([type=checkbox]), main form select').forEach(e =>
+        e.classList.add(e.tagName === 'SELECT' ? 'form-select' : 'form-control'));
+    document.querySelectorAll('main form input[type=checkbox]').forEach(e => e.classList.add('form-check-input'));
+</script>
+{% endblock %}

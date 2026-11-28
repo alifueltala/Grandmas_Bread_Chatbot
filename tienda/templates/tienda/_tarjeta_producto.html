@@ -1,0 +1,43 @@
+{% load l10n %}
+                    <div class="col">
+                        <div class="card h-100 product-card">
+                            <div class="position-relative">
+                                {% if producto.image %}
+                                    <img src="{{ producto.image.url }}" class="card-img-top" alt="{{ producto.name }}" style="height: 200px; object-fit: cover;">
+                                {% else %}
+                                    <div class="bg-secondary text-white d-flex align-items-center justify-content-center" style="height: 200px;">
+                                        <i class="bi bi-image fs-1"></i>
+                                    </div>
+                                {% endif %}
+                                {% if producto.requiere_frio %}
+                                <span class="badge bg-dark border border-info text-info position-absolute top-0 start-0 m-2 px-3 py-2 rounded-pill">
+                                    <i class="bi bi-snow"></i> Requiere frío
+                                </span>
+                                {% endif %}
+                            </div>
+
+                            <div class="card-body d-flex flex-column">
+                                <div class="mb-1">
+                                    <small class="text-info fw-bold"><i class="bi bi-clock-history"></i> Vida útil: {{ producto.vida_util_horas }} h{% if producto.categoria %} · {{ producto.categoria.nombre }}{% endif %}</small>
+                                </div>
+                                <h5 class="card-title fw-bold text-white">{{ producto.name }}</h5>
+                                <p class="card-text text-light small flex-grow-1" style="color: #cbd5e1 !important;">{{ producto.description|truncatewords:15 }}</p>
+                                
+                                <small class="{% if producto.stock %}text-info{% else %}text-danger{% endif %}">
+                                    <i class="bi bi-box-seam"></i> {% if producto.stock %}Disponibles: {{ producto.stock }}{% else %}Agotado{% endif %}
+                                </small>
+                                <div class="d-flex align-items-center justify-content-between mt-3">
+                                    <span class="price-tag">${{ producto.price|unlocalize }}</span>
+                                    {% if producto.id %}
+                                        <a href="{% url 'qr_producto' producto.id %}" target="_blank" class="btn btn-outline-info btn-sm" title="Ver QR">
+                                            <i class="bi bi-qr-code"></i> QR
+                                        </a>
+                                    {% endif %}
+                                </div>
+
+                                <button class="btn btn-neon w-100 mt-3 rounded-pill" onclick="agregarAlCarrito({{ producto.id }}, '{{ producto.name|escapejs }}', '{{ producto.price|unlocalize }}', {{ producto.stock }})" {% if not producto.stock %}disabled{% endif %}>
+                                    <i class="bi bi-cart-plus me-1"></i> Agregar al Carrito
+                                </button>
+                            </div>
+                        </div>
+                    </div>

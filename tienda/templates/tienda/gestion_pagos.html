@@ -1,0 +1,65 @@
+{% extends 'tienda/base.html' %}
+{% load l10n %}
+{% block titulo %}Pagos - {{ NOMBRE_SISTEMA }}{% endblock %}
+
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <h3 class="neon-title mb-0"><i class="bi bi-bank"></i> Pagos y transferencias</h3>
+    {% if puede_cuentas %}<a href="{% url 'cuentas_bancarias' %}" class="btn btn-neon rounded-pill px-4"><i class="bi bi-qr-code me-1"></i> Cuentas bancarias y QR</a>{% endif %}
+</div>
+<p class="text-soft small">Compara el comprobante que envió el cliente con el movimiento en tu banca en línea o en la app Deuna y marca el
+    pago como verificado. Si el dinero no llegó, recházalo indicando el motivo: el cliente lo verá en <em>Mis pedidos</em> y podrá reenviarlo.</p>
+
+<div class="row g-3 mb-3">
+    <div class="col-md-4"><div class="card card-custom p-3 h-100"><div class="small-muted">Por cobrar o verificar</div><div class="kpi text-warning">${{ por_cobrar|unlocalize }}</div></div></div>
+    <div class="col-md-8"><div class="card card-custom p-3 h-100"><div class="small-muted mb-1">Cuentas activas que ven los clientes</div>
+        {% for c in cuentas %}{% if c.activa %}<span class="badge bg-dark border border-info text-info me-1 mb-1">{{ c.banco }} {{ c.get_tipo_display }} {{ c.numero }}{% if c.qr_imagen %} <i class="bi bi-qr-code"></i>{% endif %}</span>{% endif %}
+        {% empty %}<span class="text-warning small">No hay cuentas registradas.{% if puede_cuentas %} <a href="{% url 'cuentas_bancarias' %}" class="text-info">Registrar una</a>{% endif %}</span>{% endfor %}
+    </div></div>
+</div>
+
+<div class="d-flex gap-2 flex-wrap mb-3 align-items-center">
+    {% for codigo, nombre, cantidad in estados %}
+    <a href="?estado={{ codigo }}{% if simulados %}&simulados=1{% endif %}" class="btn btn-sm rounded-pill {% if estado == codigo %}btn-neon{% else %}btn-outline-info{% endif %}">
+        {{ nombre }} <span class="badge bg-dark ms-1">{{ cantidad }}</span></a>
+    {% endfor %}
+    <a href="?estado={% if simulados %}&simulados=1{% endif %}" class="btn btn-sm rounded-pill {% if not estado %}btn-neon{% else %}btn-outline-info{% endif %}">Todos</a>
+    <a href="?estado={{ estado }}{% if not simulados %}&simulados=1{% endif %}" class="small text-info ms-2">{% if simulados %}Ocultar{% else %}Incluir{% endif %} datos simulados</a>
+</div>
+
+<div class="card card-custom p-3">
+    <div class="table-responsive">
+    <table class="table table-dark table-hover align-middle mb-0">
+        <thead><tr class="text-info"><th>Pedido</th><th>Cliente</th><th>Total</th><th>Método / cuenta</th><th>Comprobante</th><th>Estado del pago</th><th style="min-width:260px">Acción</th></tr></thead>
+        {% for v in pedidos %}
+        <tr>
+            <td><a href="{% url 'gestion_pedido' v.id %}" class="text-info">#TUL-{{ v.id }}</a><br><small class="small-muted">{{ v.fecha|date:"d/m H:i" }}</small></td>
+            <td>{{ v.cliente_nombre }}<br><small class="small-muted">{{ v.telefono }}</small></td>
+            <td class="fw-bold">${{ v.total|unlocalize }}</td>
+            <td class="small">{{ v.metodo_pago }}{% if v.cuenta_pago %}<br><span class="small-muted">{{ v.cuenta_pago }}</span>{% endif %}</td>
+            <td class="small">
+                {% if v.referencia_pago %}Ref. <span class="user-select-all">{{ v.referencia_pago }}</span><br>{% endif %}
+                {% if v.comprobante_pago %}<a href="{% url 'comprobante_pago' v.id %}" target="_blank" class="btn btn-outline-info btn-sm py-0"><i class="bi bi-file-earmark-image"></i> Ver comprobante</a>
+                {% elif not v.referencia_pago %}<span class="small-muted">—</span>{% endif %}
+            </td>
+            <td>{% include 'tienda/_estado_pago.html' with venta=v %}
+                {% if v.nota_pago %}<div class="small-muted">{{ v.nota_pago }}</div>{% endif %}
+                {% if v.pago_verificado_por %}<div class="small-muted">{{ v.pago_verificado_por.username }} · {{ v.pago_verificado_en|date:"d/m H:i" }}</div>{% endif %}</td>
+            <td>
+                {% if v.estado_pago == 'por_verificar' or v.estado_pago == 'pendiente' %}
+                <form method="POST" class="d-flex gap-1">{% csrf_token %}<input type="hidden" name="venta" value="{{ v.id }}">
+                    <input name="nota" class="form-control form-control-sm" placeholder="{% if v.estado_pago == 'pendiente' %}Cómo comprobaste el pago{% else %}Nota (o motivo si rechazas){% endif %}">
+                    <button name="accion" value="verificar" class="btn btn-success btn-sm" title="Verificar pago"><i class="bi bi-check-lg"></i></button>
+                    <button name="accion" value="rechazar" class="btn btn-outline-danger btn-sm" title="Rechazar pago"><i class="bi bi-x-lg"></i></button>
+                </form>
+                {% elif v.estado_pago == 'contra_entrega' %}
+                <form method="POST">{% csrf_token %}<input type="hidden" name="venta" value="{{ v.id }}">
+                    <button name="accion" value="efectivo" class="btn btn-outline-success btn-sm"><i class="bi bi-cash"></i> Registrar cobro en efectivo</button></form>
+                {% endif %}
+            </td>
+        </tr>
+        {% empty %}<tr><td colspan="7" class="text-center text-soft py-4">No hay pagos en este estado.</td></tr>{% endfor %}
+    </table>
+    </div>
+</div>
+{% endblock %}

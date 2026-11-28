@@ -1,0 +1,5 @@
+{% if venta.estado == 'pendiente' %}<span class="badge bg-warning text-dark"><i class="bi bi-hourglass-split"></i> Recibido</span>
+{% elif venta.estado == 'confirmado' %}<span class="badge bg-primary"><i class="bi bi-check2"></i> Confirmado</span>
+{% elif venta.estado == 'en_camino' %}<span class="badge bg-info text-dark"><i class="bi bi-truck"></i> En camino</span>
+{% elif venta.estado == 'cancelado' %}<span class="badge bg-secondary"><i class="bi bi-x-circle"></i> Cancelado</span>
+{% else %}<span class="badge bg-success"><i class="bi bi-check-circle-fill"></i> Entregado</span>{% endif %}

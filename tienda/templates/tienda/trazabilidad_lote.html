@@ -1,0 +1,36 @@
+{% extends 'tienda/base.html' %}
+{% block titulo %}Lote {{ lote.codigo }} - Trazabilidad{% endblock %}
+
+{% block contenido %}
+<div class="card card-custom p-4" style="max-width: 820px;">
+    <span class="badge bg-info text-dark mb-2" style="width:fit-content">Consulta pública de trazabilidad</span>
+    <div class="d-flex justify-content-between flex-wrap gap-3">
+        <div>
+            <h3 class="neon-title mb-1">Lote {{ lote.codigo }}</h3>
+            <h5 class="text-white">{{ lote.producto.name }}</h5>
+        </div>
+        <img src="{% url 'qr_lote' lote.codigo %}" alt="QR del lote" style="width:120px;height:120px;background:#fff;border-radius:8px;">
+    </div>
+    <table class="table table-dark mt-3">
+        <tr><td>Producido</td><td>{{ lote.fecha_evento|date:"d/m/Y H:i" }} (tanda {{ lote.tanda }})</td></tr>
+        <tr><td>Vence</td><td>{{ lote.vence_en|date:"d/m/Y H:i" }}
+            {% if lote.vencido %}<span class="badge bg-danger ms-2">Vencido</span>{% endif %}</td></tr>
+        <tr><td>Estado</td><td>{{ lote.get_estado_display }}</td></tr>
+        <tr><td>Receta</td><td>{{ lote.receta|default:"—" }}</td></tr>
+    </table>
+    {% if insumos %}
+    <h6 class="text-info">Insumos utilizados</h6>
+    <ul class="small text-soft">
+        {% for c in insumos %}<li>{{ c.insumo.nombre }}{% if c.recepcion_origen %} — proveedor {{ c.recepcion_origen.proveedor }}{% if c.recepcion_origen.lote_proveedor %}, lote {{ c.recepcion_origen.lote_proveedor }}{% endif %}{% endif %}</li>{% endfor %}
+    </ul>
+    {% endif %}
+    {% if controles %}
+    <h6 class="text-info">Controles de calidad (PCC)</h6>
+    <ul class="small text-soft">
+        {% for c in controles %}<li>{{ c.punto.nombre }}: {% if c.cumple %}<span class="text-success">dentro del límite</span>{% else %}<span class="text-danger">fuera del límite — {{ c.accion_tomada }}</span>{% endif %}</li>{% endfor %}
+    </ul>
+    {% endif %}
+    <p class="small-muted mb-0">El QR identifica el lote; no reemplaza las verificaciones de calidad. Las cantidades y los datos de clientes solo
+        son visibles para personal autorizado.</p>
+</div>
+{% endblock %}

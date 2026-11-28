@@ -1,0 +1,23 @@
+{% extends 'tienda/base.html' %}
+{% block titulo %}Política de privacidad - {{ NOMBRE_SISTEMA }}{% endblock %}
+
+{% block contenido %}
+<div class="card card-custom p-4 p-md-5" style="max-width: 820px;">
+    <h3 class="neon-title mb-3"><i class="bi bi-shield-lock"></i> Política de privacidad</h3>
+    <p class="text-soft">Este aplicativo es un prototipo académico de la planta de panificación de la Universidad Politécnica Estatal
+        del Carchi. El tratamiento de datos personales se ajusta a la Ley Orgánica de Protección de Datos Personales del Ecuador (2021).</p>
+    <h6 class="text-info mt-4">¿Qué datos pedimos?</h6>
+    <p class="text-soft">Nombre, teléfono y, si eliges entrega a domicilio, dirección, zona y referencia para llegar. No pedimos más datos
+        de los necesarios para vender y entregar tu pedido.</p>
+    <h6 class="text-info mt-4">¿Para qué los usamos?</h6>
+    <p class="text-soft">Solo para registrar, preparar y entregar tu pedido, y para atender reclamos o devoluciones.</p>
+    <h6 class="text-info mt-4">¿Quién puede verlos?</h6>
+    <p class="text-soft">Únicamente el personal autorizado según su rol (gestión de pedidos y el repartidor asignado). La consulta pública
+        de los códigos QR muestra solo información del producto y del lote, nunca datos de clientes.</p>
+    <h6 class="text-info mt-4">Análisis y divulgación</h6>
+    <p class="text-soft">Para indicadores, tableros y publicaciones académicas se reemplaza tu identidad por un código anónimo y se retiran
+        teléfonos, direcciones y coordenadas.</p>
+    <h6 class="text-info mt-4">Tus derechos</h6>
+    <p class="text-soft mb-0">Puedes solicitar acceso, rectificación o eliminación de tus datos al responsable de la planta.</p>
+</div>
+{% endblock %}

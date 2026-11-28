@@ -1,0 +1,69 @@
+{% extends 'tienda/base.html' %}
+{% block titulo %}Plan {{ plan.fecha|date:"d/m/Y" }} - {{ NOMBRE_SISTEMA }}{% endblock %}
+
+{% block contenido %}
+<a href="{% url 'planta_planes' %}?fecha={{ plan.fecha|date:'Y-m-d' }}" class="text-info small"><i class="bi bi-arrow-left"></i> Volver a los planes</a>
+<div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mt-2 mb-4">
+    <div>
+        <h3 class="neon-title mb-1">Plan del {{ plan.fecha|date:"l d/m/Y" }}</h3>
+        <span class="text-soft small">{{ plan.get_origen_display }} · creado por {{ plan.creado_por.username|default:"—" }} · versión {{ plan.version_modelo|default:"—" }}
+            {% if plan.es_simulado %}<span class="badge bg-secondary">simulado</span>{% endif %}</span>
+    </div>
+    <span class="badge fs-6 {% if plan.estado == 'aprobado' %}bg-success{% elif plan.estado == 'rechazado' %}bg-secondary{% else %}bg-warning text-dark{% endif %}">{{ plan.get_estado_display }}</span>
+</div>
+
+{% if plan.explicacion %}
+<div class="card card-custom p-4 mb-4">
+    <h5 class="text-info"><i class="bi bi-robot"></i> Explicación de la propuesta</h5>
+    <pre class="text-soft mb-0" style="white-space: pre-wrap; font-family: inherit;">{{ plan.explicacion }}</pre>
+</div>
+{% endif %}
+
+<form method="POST" class="card card-custom p-4 mb-4">
+    {% csrf_token %}
+    <h5 class="text-info">Cantidades</h5>
+    <div class="table-responsive">
+    <table class="table table-dark align-middle">
+        <thead><tr class="text-info"><th>Producto</th><th>Pronóstico</th><th>Firmes</th><th>Stock útil</th><th>Recomendado</th><th>Aprobado</th><th>Motivo del ajuste</th>{% if plan.estado == 'aprobado' %}<th>Producido</th>{% endif %}</tr></thead>
+        {% for d in plan.detalles.all %}
+        <tr><td>{{ d.producto.name }}</td><td>{{ d.demanda_pronosticada|floatformat:1 }}</td><td>{{ d.pedidos_firmes }}</td>
+            <td>{{ d.stock_utilizable }}</td><td><strong>{{ d.cantidad_recomendada }}</strong></td>
+            {% if plan.estado == 'propuesto' and puede_aprobar %}
+            <td><input type="number" name="cant_{{ d.id }}" value="{{ d.cantidad_recomendada }}" min="0" class="form-control form-control-sm" style="width:100px"></td>
+            <td><input name="motivo_{{ d.id }}" class="form-control form-control-sm" placeholder="Obligatorio si cambias la cantidad"></td>
+            {% else %}
+            <td>{{ d.cantidad_aprobada|default_if_none:"—" }}</td><td class="small">{{ d.motivo_ajuste|default:"—" }}</td>
+            {% endif %}
+            {% if plan.estado == 'aprobado' %}<td>{{ d.cantidad_producida }}</td>{% endif %}
+        </tr>
+        {% endfor %}
+    </table>
+    </div>
+    {% if plan.estado == 'propuesto' %}
+        {% if puede_aprobar %}
+        <p class="small-muted">Al aprobar se vuelven a comprobar el lote mínimo, la capacidad diaria y los insumos disponibles.</p>
+        <div class="d-flex gap-2 flex-wrap">
+            <button name="accion" value="aprobar" class="btn btn-success rounded-pill px-4"><i class="bi bi-check2-circle me-1"></i> Aprobar plan</button>
+        </div>
+        {% else %}
+        <div class="alert alert-warning mb-0">Solo el responsable de producción puede aprobar este plan.</div>
+        {% endif %}
+    {% elif plan.aprobado_por %}
+    <p class="small text-soft mb-0">{{ plan.get_estado_display }} por {{ plan.aprobado_por.username }} el {{ plan.aprobado_en|date:"d/m/Y H:i" }}
+        ({{ plan.minutos_planificacion }} min desde el inicio de la planificación).{% if plan.comentario %} Comentario: {{ plan.comentario }}{% endif %}</p>
+    {% endif %}
+</form>
+
+{% if plan.estado == 'propuesto' and puede_aprobar %}
+<form method="POST" class="card card-custom p-4 mb-4 d-flex flex-row gap-2">
+    {% csrf_token %}
+    <input name="comentario" class="form-control" placeholder="Motivo del rechazo (obligatorio)" required>
+    <button name="accion" value="rechazar" class="btn btn-outline-danger text-nowrap">Rechazar propuesta</button>
+</form>
+{% endif %}
+
+<details class="card card-custom p-4">
+    <summary class="text-info">Datos consultados (fotografía usada para planificar)</summary>
+    <pre class="small text-soft mt-3 mb-0" style="white-space: pre-wrap;">{{ plan.datos_consultados|pprint }}</pre>
+</details>
+{% endblock %}

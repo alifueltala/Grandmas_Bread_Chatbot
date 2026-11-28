@@ -1,0 +1,58 @@
+{% extends 'tienda/base.html' %}
+{% block titulo %}Puntos críticos de control - {{ NOMBRE_SISTEMA }}{% endblock %}
+
+{% block contenido %}
+<h3 class="neon-title mb-1"><i class="bi bi-shield-check"></i> Producción · Puntos críticos de control (PCC)</h3>
+<p class="text-soft small mb-4">Controles del proceso con enfoque HACCP: cada lote registra sus mediciones. Si la última medición de un punto
+    está fuera de límite, el lote <strong>no puede liberarse</strong> a la venta.</p>
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-6">
+        <form method="POST" class="card card-custom p-4 h-100">
+            {% csrf_token %}<input type="hidden" name="accion" value="registro">
+            <h5 class="text-info">Registrar medición de un lote</h5>
+            {{ form_r.non_field_errors }}
+            {% for campo in form_r %}<div class="mb-2"><label class="form-label small mb-1">{{ campo.label }}</label>{{ campo }}{{ campo.errors }}</div>{% endfor %}
+            <button class="btn btn-neon rounded-pill px-4 mt-2">Registrar</button>
+        </form>
+    </div>
+    <div class="col-lg-6">
+        <form method="POST" class="card card-custom p-4 h-100">
+            {% csrf_token %}<input type="hidden" name="accion" value="punto">
+            <h5 class="text-info">Nuevo punto crítico</h5>
+            {{ form_p.non_field_errors }}
+            <div class="row g-2">
+            {% for campo in form_p %}<div class="col-6"><label class="form-label small mb-1">{{ campo.label }}</label>{{ campo }}{{ campo.errors }}</div>{% endfor %}
+            </div>
+            <button class="btn btn-outline-info rounded-pill px-4 mt-3">Crear punto crítico</button>
+        </form>
+    </div>
+</div>
+
+<div class="card card-custom p-4 mb-4">
+    <h5 class="text-info">Puntos definidos y cumplimiento</h5>
+    <table class="table table-dark table-sm align-middle mb-0">
+        <thead><tr class="text-info"><th>Punto</th><th>Etapa</th><th>Producto</th><th>Límites</th><th>Mediciones</th><th>Cumplimiento</th></tr></thead>
+        {% for x in puntos %}
+        <tr><td>{{ x.punto.nombre }}<br><small class="small-muted">{{ x.punto.variable }}</small></td><td>{{ x.punto.get_etapa_display }}</td>
+            <td>{{ x.punto.producto.name|default:"Todos" }}</td>
+            <td>{{ x.punto.limite_min|default_if_none:"—" }} a {{ x.punto.limite_max|default_if_none:"—" }} {{ x.punto.unidad }}</td>
+            <td>{{ x.total }}</td>
+            <td>{% if x.cumplimiento is None %}—{% elif x.cumplimiento == 100 %}<span class="badge bg-success">100%</span>{% else %}<span class="badge bg-warning text-dark">{{ x.cumplimiento }}%</span>{% endif %}</td></tr>
+        {% empty %}<tr><td colspan="6" class="text-soft text-center py-3">Aún no hay puntos críticos definidos.</td></tr>{% endfor %}
+    </table>
+</div>
+
+<div class="card card-custom p-4">
+    <h5 class="text-info">Últimas mediciones</h5>
+    <table class="table table-dark table-sm align-middle mb-0">
+        <thead><tr class="text-info"><th>Fecha</th><th>Lote</th><th>Punto</th><th>Valor</th><th>Resultado</th><th>Acción</th></tr></thead>
+        {% for r in registros %}
+        <tr><td class="small">{{ r.fecha_evento|date:"d/m H:i" }}</td><td><a href="{% url 'trazabilidad_lote' r.lote.codigo %}" class="text-info">{{ r.lote.codigo }}</a><br><small class="small-muted">{{ r.lote.producto.name }}</small></td>
+            <td>{{ r.punto.nombre }}</td><td>{{ r.valor }} {{ r.punto.unidad }}</td>
+            <td>{% if r.cumple %}<span class="badge bg-success">Cumple</span>{% else %}<span class="badge bg-danger">Fuera de límite</span>{% endif %}</td>
+            <td class="small">{{ r.accion_tomada|default:"—" }}</td></tr>
+        {% empty %}<tr><td colspan="6" class="text-soft text-center py-3">Sin mediciones.</td></tr>{% endfor %}
+    </table>
+</div>
+{% endblock %}

@@ -1,0 +1,119 @@
+{% extends 'tienda/base.html' %}
+{% load l10n %}
+{% block titulo %}Pedido #TUL-{{ venta.id }} - {{ NOMBRE_SISTEMA }}{% endblock %}
+
+{% block contenido %}
+<a href="{% url 'gestion_pedidos' %}" class="text-info small"><i class="bi bi-arrow-left"></i> Volver a pedidos</a>
+<div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mt-2 mb-4">
+    <div>
+        <h3 class="neon-title mb-1">Pedido #TUL-{{ venta.id }} {% include 'tienda/_estado.html' %}</h3>
+        <span class="text-soft small">{{ venta.get_canal_display }} · {{ venta.get_modalidad_display }} · {{ venta.metodo_pago }}
+            {% if venta.registrado_por %} · registrado por {{ venta.registrado_por.username }}{% endif %}</span>
+    </div>
+    <div class="price-tag">${{ venta.total|unlocalize }}</div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card card-custom p-4 mb-4">
+            <h5 class="text-info">Líneas del pedido</h5>
+            <form method="POST">
+                {% csrf_token %}
+                <input type="hidden" name="accion" value="confirmar">
+                <table class="table table-dark align-middle">
+                    <thead><tr class="text-info"><th>Producto</th><th>Solicitado</th><th>Confirmado</th><th>Lotes asignados</th></tr></thead>
+                    <tbody>
+                    {% for d in venta.detalles.all %}
+                    <tr>
+                        <td>{{ d.producto.name|default:"(eliminado)" }}</td>
+                        <td>{{ d.cantidad }}</td>
+                        <td>
+                            {% if venta.estado == 'pendiente' %}
+                            <input type="number" name="conf_{{ d.id }}" value="{{ d.cantidad }}" min="0" max="{{ d.cantidad }}" class="form-control form-control-sm" style="width:90px">
+                            {% else %}{{ d.cantidad_confirmada|default_if_none:"—" }}{% endif %}
+                        </td>
+                        <td class="small">{% for a in d.asignaciones.all %}<a href="{% url 'trazabilidad_lote' a.lote.codigo %}" class="text-info">{{ a.lote.codigo }}</a> ({{ a.cantidad }}){% if not forloop.last %}<br>{% endif %}{% empty %}<span class="small-muted">stock inicial sin lote</span>{% endfor %}</td>
+                    </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+                {% if venta.estado == 'pendiente' %}
+                <p class="small-muted">Si confirmas menos de lo solicitado, la diferencia vuelve al inventario y el pedido no contará como completo (OTIF).</p>
+                <button class="btn btn-neon rounded-pill px-4"><i class="bi bi-check2-circle me-1"></i> Confirmar pedido</button>
+                {% endif %}
+            </form>
+        </div>
+
+        <div class="card card-custom p-4">
+            <h5 class="text-info">Tiempos del servicio</h5>
+            <table class="table table-dark table-sm mb-0">
+                <tr><td>Recibido</td><td>{{ venta.fecha|date:"d/m/Y H:i" }}</td></tr>
+                <tr><td>Promesa</td><td>{{ venta.fecha_promesa|date:"d/m/Y H:i"|default:"—" }}</td></tr>
+                <tr><td>Confirmado</td><td>{{ venta.confirmado_en|date:"d/m/Y H:i"|default:"—" }}</td></tr>
+                <tr><td>Salida</td><td>{{ venta.salida_en|date:"d/m/Y H:i"|default:"—" }}</td></tr>
+                <tr><td>Entregado</td><td>{{ venta.entregado_en|date:"d/m/Y H:i"|default:"—" }}
+                    {% if venta.estado == 'entregado' %}{% if venta.otif %}<span class="badge bg-success ms-2">OTIF ✔</span>{% else %}<span class="badge bg-danger ms-2">No OTIF</span>{% endif %}{% endif %}</td></tr>
+                {% if venta.lead_time_min is not None %}<tr><td>Lead time</td><td>{{ venta.lead_time_min }} min</td></tr>{% endif %}
+                {% if venta.cancelado_en %}<tr><td>Cancelado</td><td>{{ venta.cancelado_en|date:"d/m/Y H:i" }} — {{ venta.motivo_cancelacion }}</td></tr>{% endif %}
+            </table>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card card-custom p-4 mb-4">
+            <h5 class="text-info d-flex justify-content-between">Pago {% include 'tienda/_estado_pago.html' %}</h5>
+            <div class="small">{{ venta.metodo_pago }}{% if venta.cuenta_pago %} · {{ venta.cuenta_pago }}{% endif %}</div>
+            {% if venta.referencia_pago %}<div class="small">Referencia: <span class="user-select-all">{{ venta.referencia_pago }}</span></div>{% endif %}
+            {% if venta.comprobante_pago %}<a href="{% url 'comprobante_pago' venta.id %}" target="_blank" class="btn btn-outline-info btn-sm mt-2"><i class="bi bi-file-earmark-image"></i> Ver comprobante</a>{% endif %}
+            {% if venta.nota_pago %}<div class="small-muted mt-1">{{ venta.nota_pago }}</div>{% endif %}
+            {% if venta.estado == 'pendiente' and venta.estado_pago != 'verificado' and venta.estado_pago != 'contra_entrega' %}
+            <div class="alert alert-warning small mt-2 mb-0 py-2">El pago aún no está verificado. Revísalo en <a href="{% url 'gestion_pagos' %}" class="alert-link">Pagos</a> antes de confirmar.</div>
+            {% endif %}
+        </div>
+
+        <div class="card card-custom p-4 mb-4">
+            <h5 class="text-info">Cliente</h5>
+            <div>{{ venta.cliente_nombre }} · <a href="tel:{{ venta.telefono }}" class="text-info">{{ venta.telefono }}</a></div>
+            {% if venta.direccion %}<div class="small text-soft">{{ venta.direccion }}{% if venta.referencia_acceso %} ({{ venta.referencia_acceso }}){% endif %}{% if venta.zona %} · {{ venta.zona }}{% endif %}</div>{% endif %}
+            {% if venta.observaciones %}<div class="small text-soft mt-2">{{ venta.observaciones }}</div>{% endif %}
+        </div>
+
+        {% if venta.estado == 'confirmado' and venta.modalidad == 'retiro' %}
+        <form method="POST" class="mb-4">{% csrf_token %}<input type="hidden" name="accion" value="retirado">
+            <button class="btn btn-success w-100 rounded-pill"><i class="bi bi-bag-check me-1"></i> El cliente retiró el pedido</button>
+        </form>
+        {% endif %}
+
+        {% if venta.estado != 'entregado' and venta.estado != 'cancelado' %}
+        <div class="card card-custom p-4 mb-4">
+            <h6 class="text-danger">Cancelar pedido</h6>
+            <form method="POST" class="d-flex gap-2" onsubmit="return confirm('¿Cancelar el pedido #TUL-{{ venta.id }}?');">
+                {% csrf_token %}<input type="hidden" name="accion" value="cancelar">
+                <input type="text" name="motivo" class="form-control form-control-sm" placeholder="Motivo (obligatorio)" required>
+                <button class="btn btn-outline-danger btn-sm text-nowrap">Cancelar</button>
+            </form>
+        </div>
+        {% endif %}
+
+        <div class="card card-custom p-4">
+            <h6 class="text-info">Incidencias, reclamos y devoluciones</h6>
+            {% for i in venta.incidencias.all %}
+            <div class="small border-bottom border-secondary py-2">
+                <span class="badge bg-warning text-dark">{{ i.get_tipo_display }}</span> {{ i.descripcion }}
+                {% if i.cantidad %}· {{ i.cantidad }} u. {{ i.producto.name }}{% endif %}{% if i.destino %} → {{ i.get_destino_display }}{% endif %}
+                <div class="small-muted">{{ i.fecha_evento|date:"d/m H:i" }}</div>
+            </div>
+            {% empty %}<p class="small-muted">Sin incidencias.</p>{% endfor %}
+            <form method="POST" class="row g-2 mt-2">
+                {% csrf_token %}<input type="hidden" name="accion" value="incidencia">
+                <div class="col-6"><select name="tipo" class="form-select form-select-sm">{% for c, n in tipos_incidencia %}<option value="{{ c }}">{{ n }}</option>{% endfor %}</select></div>
+                <div class="col-6"><select name="producto" class="form-select form-select-sm"><option value="">Producto (opcional)</option>{% for d in venta.detalles.all %}<option value="{{ d.producto_id }}">{{ d.producto.name }}</option>{% endfor %}</select></div>
+                <div class="col-6"><input type="number" name="cantidad" min="0" value="0" class="form-control form-control-sm" placeholder="Cantidad"></div>
+                <div class="col-6"><select name="destino" class="form-select form-select-sm"><option value="">Sin destino</option>{% for c, n in destinos %}<option value="{{ c }}">{{ n }}</option>{% endfor %}</select></div>
+                <div class="col-12"><input type="text" name="descripcion" class="form-control form-control-sm" placeholder="Descripción" required></div>
+                <div class="col-12"><button class="btn btn-outline-warning btn-sm w-100">Registrar incidencia</button></div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

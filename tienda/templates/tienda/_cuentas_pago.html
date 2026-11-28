@@ -1,0 +1,24 @@
+{# Cuentas y QR donde el cliente paga por transferencia o Deuna #}
+{% if cuentas %}
+<div class="row g-2">
+    {% for c in cuentas %}
+    <div class="col-md-6">
+        <label class="card bg-dark border border-info p-2 h-100 d-flex flex-row gap-2 align-items-start" style="cursor:pointer">
+            <input type="radio" class="form-check-input mt-1" name="cuenta_pago" value="{{ c.id }}" {% if forloop.first %}checked{% endif %}>
+            <div class="small flex-grow-1">
+                <div class="fw-bold text-info">{{ c.banco }} · {{ c.get_tipo_display }}</div>
+                {% if c.numero %}<div class="text-white">N.º <span class="user-select-all fw-bold">{{ c.numero }}</span>
+                    <button type="button" class="btn btn-link btn-sm p-0 ms-1 text-info" data-copiar="{{ c.numero }}"
+                            onclick="navigator.clipboard && navigator.clipboard.writeText(this.dataset.copiar); this.innerText = 'copiado';">copiar</button></div>{% endif %}
+                <div class="text-soft">{{ c.titular }}{% if c.identificacion %} · {{ c.identificacion }}{% endif %}</div>
+                {% if c.correo %}<div class="text-soft">Comprobantes: {{ c.correo }}</div>{% endif %}
+                {% if c.instrucciones %}<div class="small-muted">{{ c.instrucciones }}</div>{% endif %}
+            </div>
+            {% if c.qr_imagen %}<a href="{{ c.qr_imagen.url }}" target="_blank" title="Ampliar QR"><img src="{{ c.qr_imagen.url }}" alt="QR de pago {{ c.banco }}" style="width:92px;height:92px;object-fit:contain;background:#fff;border-radius:6px;padding:3px"></a>{% endif %}
+        </label>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="alert alert-warning small mb-0">Todavía no hay cuentas registradas para transferencias. Puedes pagar en efectivo o escribirnos.</div>
+{% endif %}

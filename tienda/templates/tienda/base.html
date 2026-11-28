@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block titulo %}{{ NOMBRE_SISTEMA }}{% endblock %}</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <style>
+        body {
+            background-color: #080c14;
+            color: #f1f5f9;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .sidebar {
+            background-color: #0f172a;
+            min-height: 100vh;
+            border-right: 1px solid #1e293b;
+        }
+        .product-card {
+            background-color: #0f172a;
+            color: #f8fafc;
+            border: 1px solid #00f3ff55;
+            transition: all 0.25s ease;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+        .product-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 0 15px rgba(0, 243, 255, 0.3);
+            border-color: #00f3ff;
+        }
+        .hero-section {
+            background: #0f172a;
+            border: 1px solid #00f3ff;
+            border-radius: 16px;
+            box-shadow: 0 0 15px rgba(0, 243, 255, 0.15);
+        }
+        .card-custom {
+            background-color: #0f172a;
+            border: 1px solid #00f3ff55;
+            border-radius: 12px;
+            color: #f1f5f9;
+        }
+        .category-link {
+            color: #cbd5e1;
+            text-decoration: none;
+            padding: 10px 15px;
+            border-radius: 8px;
+            display: block;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+        .category-link:hover, .category-link.active {
+            background-color: #00f3ff;
+            color: #080c14;
+            font-weight: bold;
+            box-shadow: 0 0 10px #00f3ff;
+        }
+        .price-tag {
+            font-size: 1.3rem;
+            color: #00f3ff;
+            font-weight: 700;
+        }
+        .neon-title {
+            color: #00f3ff;
+            font-weight: 700;
+        }
+        .btn-neon {
+            background-color: #00f3ff;
+            color: #080c14;
+            border: none;
+            font-weight: bold;
+            box-shadow: 0 0 10px rgba(0, 243, 255, 0.4);
+            transition: all 0.3s ease;
+        }
+        .btn-neon:hover {
+            background-color: #38bdf8;
+            color: #080c14;
+            box-shadow: 0 0 18px #00f3ff;
+        }
+        .form-control, .form-select {
+            background-color: #0f172a;
+            border: 1px solid #00f3ff88;
+            color: #f8fafc;
+        }
+        .form-control::placeholder {
+            color: #94a3b8;
+        }
+        .form-control:focus, .form-select:focus {
+            background-color: #0f172a;
+            border-color: #00f3ff;
+            color: white;
+            box-shadow: 0 0 10px rgba(0, 243, 255, 0.4);
+        }
+        .menu-modulo > .sidebar-header {
+            cursor: pointer; user-select: none; display: flex !important; justify-content: space-between; align-items: center;
+            padding: 8px 10px; border-radius: 8px; border: 1px solid #1e293b; background: #0b1220;
+        }
+        .menu-modulo > .sidebar-header:hover { border-color: #00f3ff55; }
+        .menu-modulo > .sidebar-header::after { content: "\F282"; font-family: "bootstrap-icons"; transition: transform .2s; }
+        .menu-modulo.abierto > .sidebar-header { border-color: #00f3ff; color: #00f3ff; }
+        .menu-modulo.abierto > .sidebar-header::after { transform: rotate(180deg); }
+        .menu-modulo > .category-link { display: none; margin-left: 6px; }
+        .menu-modulo.abierto > .category-link { display: block; }
+        .menu-modulo > .category-link { padding: 7px 12px; font-size: .95rem; }
+        .sidebar-header {
+            color: #38bdf8;
+            font-weight: bold;
+            letter-spacing: 0.5px;
+        }
+        .modal-content, .dropdown-menu {
+            background-color: #0f172a;
+            border: 1px solid #00f3ff;
+            color: white;
+        }
+        .dropdown-item { color: #e2e8f0; }
+        .dropdown-item:hover { background-color: #00f3ff; color: #080c14; }
+        .text-soft { color: #cbd5e1 !important; }
+        .form-label { color: #38bdf8; font-weight: 600; }
+        .errorlist { color: #f87171; list-style: none; padding: 0; margin: 4px 0 0; font-size: 0.85rem; }
+        .table-dark { --bs-table-bg: transparent; }
+        .kpi { font-size: 1.8rem; font-weight: 700; }
+        .small-muted { color: #94a3b8; font-size: .8rem; }
+        .helptext, .form-text { color: #94a3b8 !important; font-size: 0.8rem; }
+    </style>
+</head>
+<body>
+
+    <div class="container-fluid">
+        <div class="row">
+
+            <!-- Menú Lateral Izquierdo -->
+            <nav id="menuLateral" class="col-md-3 col-lg-2 d-md-block sidebar p-3 collapse">
+                <div class="position-sticky pt-3">
+                    <h4 class="neon-title fw-bold mb-4 d-flex align-items-center gap-2">
+                        <i class="bi bi-basket2-fill"></i> {{ NOMBRE_SISTEMA }}
+                    </h4>
+
+                    {% with url=request.resolver_match.url_name %}
+                    <div class="mb-4">
+                        <small class="text-uppercase sidebar-header d-block mb-2">Navegación</small>
+                        <a href="{% url 'lista_productos' %}" class="category-link {% if url == 'lista_productos' %}active{% endif %} mb-1">
+                            <i class="bi bi-grid-fill me-2"></i> Tienda
+                        </a>
+
+                        {% if user.is_authenticated %}
+                            {% if user.role == 'client' %}
+                            <a href="{% url 'mis_pedidos' %}" class="category-link {% if url == 'mis_pedidos' %}active{% endif %} mb-1">
+                                <i class="bi bi-bag-check-fill me-2"></i> Mis Pedidos
+                            </a>
+                            {% elif user.role == 'vendor' %}
+                            <a href="{% url 'vendedor_productos' %}" class="category-link {% if 'vendedor_producto' in url %}active{% endif %} mb-1">
+                                <i class="bi bi-box-seam-fill me-2"></i> Mis Productos
+                            </a>
+                            <a href="{% url 'vendedor_ventas' %}" class="category-link {% if url == 'vendedor_ventas' %}active{% endif %} mb-1">
+                                <i class="bi bi-cash-coin me-2"></i> Mis Ventas
+                            </a>
+                            {% elif user.role == 'delivery' %}
+                            <a href="{% url 'repartidor_entregas' %}" class="category-link {% if url == 'repartidor_entregas' %}active{% endif %} mb-1">
+                                <i class="bi bi-truck me-2"></i> Entregas
+                            </a>
+                            {% endif %}
+
+                            {% if user.role == 'vendor' or user.role == 'production' or user.is_staff %}
+                            <a href="{% url 'gestion_pedidos' %}" class="category-link {% if url == 'gestion_pedidos' or url == 'gestion_pedido' or url == 'pedido_telefonico' %}active{% endif %} mb-1">
+                                <i class="bi bi-clipboard-check me-2"></i> Gestión de Pedidos
+                            </a>
+                            <a href="{% url 'gestion_pagos' %}" class="category-link {% if url == 'gestion_pagos' or url == 'cuentas_bancarias' or url == 'cuenta_bancaria_editar' %}active{% endif %} mb-1">
+                                <i class="bi bi-bank me-2"></i> Pagos y Transferencias
+                            </a>
+                            {% endif %}
+
+                            {% if user.role == 'production' or user.is_staff %}
+                    </div>
+                    <div class="mb-2 menu-modulo">
+                        <small class="text-uppercase sidebar-header d-block mb-2">Abastecimiento</small>
+                            <a href="{% url 'cadena_proveedores' %}" class="category-link {% if url == 'cadena_proveedores' or url == 'cadena_proveedor_editar' %}active{% endif %} mb-1"><i class="bi bi-truck-flatbed me-2"></i> Proveedores</a>
+                            <a href="{% url 'planta_insumos' %}" class="category-link {% if url == 'planta_insumos' %}active{% endif %} mb-1"><i class="bi bi-cart-plus me-2"></i> Compras</a>
+                    </div>
+                    <div class="mb-2 menu-modulo">
+                        <small class="text-uppercase sidebar-header d-block mb-2">Producción</small>
+                            <a href="{% url 'planta_panel' %}" class="category-link {% if url == 'planta_panel' %}active{% endif %} mb-1"><i class="bi bi-speedometer2 me-2"></i> Panel de producción</a>
+                            <a href="{% url 'planta_planes' %}" class="category-link {% if url == 'planta_planes' or url == 'planta_plan' or url == 'planta_plan_manual' %}active{% endif %} mb-1"><i class="bi bi-calendar2-check me-2"></i> Plan de producción</a>
+                            <a href="{% url 'planta_lotes' %}" class="category-link {% if url == 'planta_lotes' %}active{% endif %} mb-1"><i class="bi bi-upc-scan me-2"></i> Logística interna (lotes)</a>
+                            <a href="{% url 'cadena_pcc' %}" class="category-link {% if url == 'cadena_pcc' %}active{% endif %} mb-1"><i class="bi bi-shield-check me-2"></i> Puntos críticos (PCC)</a>
+                            <a href="{% url 'cadena_capacidad' %}" class="category-link {% if url == 'cadena_capacidad' %}active{% endif %} mb-1"><i class="bi bi-speedometer me-2"></i> Capacidad</a>
+                            <a href="{% url 'cadena_bodega' %}" class="category-link {% if url == 'cadena_bodega' %}active{% endif %} mb-1"><i class="bi bi-buildings me-2"></i> Bodega</a>
+                    </div>
+                    <div class="mb-2 menu-modulo">
+                        <small class="text-uppercase sidebar-header d-block mb-2">Inventarios</small>
+                            <a href="{% url 'cadena_stock' %}" class="category-link {% if url == 'cadena_stock' %}active{% endif %} mb-1"><i class="bi bi-boxes me-2"></i> Productos y stock</a>
+                            <a href="{% url 'cadena_modelo' %}" class="category-link {% if url == 'cadena_modelo' %}active{% endif %} mb-1"><i class="bi bi-calculator me-2"></i> Modelo de inventario</a>
+                            <a href="{% url 'cadena_demanda' %}" class="category-link {% if url == 'cadena_demanda' %}active{% endif %} mb-1"><i class="bi bi-graph-up-arrow me-2"></i> Demanda</a>
+                            <a href="{% url 'planta_cierre' %}" class="category-link {% if url == 'planta_cierre' %}active{% endif %} mb-1"><i class="bi bi-moon-stars me-2"></i> Cierre diario</a>
+                    </div>
+                    <div class="mb-2 menu-modulo">
+                        <small class="text-uppercase sidebar-header d-block mb-2">Distribución y transporte</small>
+                            <a href="{% url 'cadena_rutas' %}" class="category-link {% if url == 'cadena_rutas' %}active{% endif %} mb-1"><i class="bi bi-signpost-split me-2"></i> Rutas</a>
+                            <a href="{% url 'planta_despachos' %}" class="category-link {% if url == 'planta_despachos' %}active{% endif %} mb-1"><i class="bi bi-box-arrow-right me-2"></i> Despachos CEDI</a>
+                    </div>
+                    <div class="mb-2 menu-modulo">
+                        <small class="text-uppercase sidebar-header d-block mb-2">Clientes y ventas</small>
+                            <a href="{% url 'cadena_clientes' %}" class="category-link {% if url == 'cadena_clientes' %}active{% endif %} mb-1"><i class="bi bi-people me-2"></i> Clientes</a>
+                            {% if user.is_staff %}<a href="{% url 'panel_reportes' %}" class="category-link {% if url == 'panel_reportes' %}active{% endif %} mb-1"><i class="bi bi-bar-chart me-2"></i> Ventas y reportes</a>{% endif %}
+                            <a href="{% url 'planta_indicadores' %}" class="category-link {% if url == 'planta_indicadores' %}active{% endif %} mb-1"><i class="bi bi-graph-up me-2"></i> Indicadores</a>
+                            <a href="{% url 'planta_odoo' %}" class="category-link {% if url == 'planta_odoo' %}active{% endif %} mb-1"><i class="bi bi-arrow-left-right me-2"></i> Odoo</a>
+                    </div>
+                    <div class="mb-2 menu-modulo">
+                        <small class="text-uppercase sidebar-header d-block mb-2">Talento humano</small>
+                            <a href="{% url 'cadena_talento' %}" class="category-link {% if url == 'cadena_talento' %}active{% endif %} mb-1"><i class="bi bi-person-badge me-2"></i> Personal y roles</a>
+                    </div>
+                    <div class="mb-2 menu-modulo">
+                        <small class="text-uppercase sidebar-header d-block mb-2">Red de distribución</small>
+                            <a href="{% url 'cadena_red' %}" class="category-link {% if url == 'cadena_red' %}active{% endif %} mb-1"><i class="bi bi-diagram-3 me-2"></i> Proveedores → planta → clientes</a>
+                            {% endif %}
+
+                            {% if user.is_staff %}
+                            <a href="/admin/" class="category-link mb-1"><i class="bi bi-gear-fill me-2"></i> Panel Admin</a>
+                            {% endif %}
+                        {% else %}
+                            <a href="{% url 'login' %}" class="category-link {% if url == 'login' %}active{% endif %} mb-1">
+                                <i class="bi bi-box-arrow-in-right me-2"></i> Iniciar Sesión
+                            </a>
+                            <a href="{% url 'registro' %}" class="category-link {% if url == 'registro' %}active{% endif %} mb-1">
+                                <i class="bi bi-person-plus-fill me-2"></i> Crear Cuenta
+                            </a>
+                        {% endif %}
+                    </div>
+                    {% endwith %}
+
+                    {% block sidebar_extra %}{% endblock %}
+                </div>
+            </nav>
+
+            <!-- Contenido Principal -->
+            <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 py-4">
+
+                <div class="d-flex justify-content-between align-items-center gap-2 flex-wrap pb-3 mb-4 border-bottom border-secondary">
+                    <button class="btn btn-outline-info d-md-none" type="button" data-bs-toggle="collapse" data-bs-target="#menuLateral" aria-label="Menú">
+                        <i class="bi bi-list fs-5"></i>
+                    </button>
+                    <form class="d-flex flex-grow-1" style="max-width: 560px;" method="GET" action="{% url 'lista_productos' %}">
+                        <input class="form-control me-2 rounded-pill px-3" type="search" name="q" placeholder="Buscar productos..." value="{{ request.GET.q }}">
+                        <button class="btn btn-neon rounded-pill px-4" type="submit">Buscar</button>
+                    </form>
+                    <div class="d-flex align-items-center gap-3">
+                        {% block barra_extra %}{% endblock %}
+
+                        {% if user.is_authenticated %}
+                        <div class="dropdown">
+                            <button class="btn btn-neon rounded-pill px-3 fw-bold dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                                <i class="bi bi-person-circle me-1"></i> {{ user.first_name|default:user.username }}
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                <li><span class="dropdown-item-text small text-info">
+                                    {% if user.is_staff %}Administrador{% else %}{{ user.get_role_display }}{% endif %}
+                                </span></li>
+                                <li><a class="dropdown-item" href="{% url 'despues_login' %}"><i class="bi bi-house-door me-2"></i>Mi panel</a></li>
+                                <li><hr class="dropdown-divider border-secondary"></li>
+                                <li>
+                                    <form method="POST" action="{% url 'logout' %}">
+                                        {% csrf_token %}
+                                        <button type="submit" class="dropdown-item"><i class="bi bi-box-arrow-right me-2"></i>Cerrar sesión</button>
+                                    </form>
+                                </li>
+                            </ul>
+                        </div>
+                        {% else %}
+                        <a href="{% url 'login' %}" class="btn btn-neon rounded-pill px-3 fw-bold">Mi Cuenta</a>
+                        {% endif %}
+                    </div>
+                </div>
+
+                {% for mensaje in messages %}
+                <div class="alert {% if mensaje.tags == 'error' %}alert-danger{% else %}alert-success{% endif %} alert-dismissible fade show" role="alert">
+                    {{ mensaje }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+                </div>
+                {% if 'pedido_ok' in mensaje.tags %}<script>try { localStorage.removeItem('carrito_upec'); } catch (e) {}</script>{% endif %}
+                {% endfor %}
+
+                {% block contenido %}{% endblock %}
+
+                <footer class="small-muted text-center mt-5 pt-3 border-top border-secondary">
+                    {{ NOMBRE_SISTEMA }} · {{ SUBTITULO_SISTEMA }} · <a href="{% url 'privacidad' %}" class="text-info">Política de privacidad</a> ·
+                    <a href="{% url 'creditos' %}" class="text-info">Créditos de imágenes</a>
+                </footer>
+
+            </main>
+        </div>
+    </div>
+
+    {% include 'tienda/_chatbot.html' %}
+
+    {% block despues_main %}{% endblock %}
+
+    <!-- Bootstrap JS Bundle -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Menú en acordeón: un módulo abierto a la vez; se abre el de la página actual
+        (function () {
+            const modulos = Array.from(document.querySelectorAll('.menu-modulo'));
+            if (!modulos.length) return;
+            const CLAVE = 'menu_modulo_abierto';
+            function abrir(modulo) {
+                modulos.forEach(m => m.classList.toggle('abierto', m === modulo && !m.classList.contains('abierto')));
+                const abierto = modulos.find(m => m.classList.contains('abierto'));
+                try { localStorage.setItem(CLAVE, abierto ? abierto.dataset.nombre : ''); } catch (e) {}
+            }
+            modulos.forEach(m => {
+                const cabecera = m.querySelector('.sidebar-header');
+                m.dataset.nombre = cabecera.textContent.trim();
+                cabecera.setAttribute('role', 'button');
+                cabecera.setAttribute('tabindex', '0');
+                cabecera.addEventListener('click', () => abrir(m));
+                cabecera.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrir(m); } });
+            });
+            let inicial = modulos.find(m => m.querySelector('.category-link.active'));
+            if (!inicial) {
+                let guardado = '';
+                try { guardado = localStorage.getItem(CLAVE) || ''; } catch (e) {}
+                inicial = modulos.find(m => m.dataset.nombre === guardado);
+            }
+            if (inicial) inicial.classList.add('abierto');
+        })();
+    </script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,5 @@
+{% if venta.estado_pago == 'verificado' %}<span class="badge bg-success"><i class="bi bi-check-circle"></i> Pago verificado</span>
+{% elif venta.estado_pago == 'por_verificar' %}<span class="badge bg-warning text-dark"><i class="bi bi-hourglass-split"></i> Pago por verificar</span>
+{% elif venta.estado_pago == 'rechazado' %}<span class="badge bg-danger"><i class="bi bi-x-circle"></i> Pago rechazado</span>
+{% elif venta.estado_pago == 'contra_entrega' %}<span class="badge bg-secondary"><i class="bi bi-cash"></i> Efectivo al entregar</span>
+{% else %}<span class="badge bg-warning text-dark"><i class="bi bi-receipt"></i> Falta comprobante</span>{% endif %}

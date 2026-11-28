@@ -1,0 +1,39 @@
+{% extends 'tienda/base.html' %}
+{% block titulo %}Entregas - {{ NOMBRE_SISTEMA }}{% endblock %}
+
+{% block contenido %}
+<h3 class="neon-title mb-4"><i class="bi bi-truck"></i> Entregas</h3>
+
+<ul class="nav nav-pills mb-4 gap-2" role="tablist">
+    <li class="nav-item"><button class="btn btn-outline-info rounded-pill active" data-bs-toggle="pill" data-bs-target="#tab-disponibles">
+        Disponibles <span class="badge bg-warning text-dark ms-1">{{ disponibles|length }}</span></button></li>
+    <li class="nav-item"><button class="btn btn-outline-info rounded-pill" data-bs-toggle="pill" data-bs-target="#tab-camino">
+        En camino <span class="badge bg-info text-dark ms-1">{{ en_camino|length }}</span></button></li>
+    <li class="nav-item"><button class="btn btn-outline-info rounded-pill" data-bs-toggle="pill" data-bs-target="#tab-entregados">
+        Entregados <span class="badge bg-success ms-1">{{ entregados|length }}</span></button></li>
+</ul>
+
+<div class="tab-content">
+    <div class="tab-pane fade show active" id="tab-disponibles">
+        {% for venta in disponibles %}
+            {% include 'tienda/_tarjeta_entrega.html' with accion='tomar' %}
+        {% empty %}
+            <div class="card card-custom p-5 text-center text-soft"><i class="bi bi-inbox fs-1 text-info"></i><p class="mt-2 mb-0">No hay pedidos esperando repartidor.</p></div>
+        {% endfor %}
+    </div>
+    <div class="tab-pane fade" id="tab-camino">
+        {% for venta in en_camino %}
+            {% include 'tienda/_tarjeta_entrega.html' with accion='entregar' %}
+        {% empty %}
+            <div class="card card-custom p-5 text-center text-soft"><i class="bi bi-signpost-split fs-1 text-info"></i><p class="mt-2 mb-0">No tienes entregas en camino.</p></div>
+        {% endfor %}
+    </div>
+    <div class="tab-pane fade" id="tab-entregados">
+        {% for venta in entregados %}
+            {% include 'tienda/_tarjeta_entrega.html' with accion='' %}
+        {% empty %}
+            <div class="card card-custom p-5 text-center text-soft"><i class="bi bi-check2-all fs-1 text-info"></i><p class="mt-2 mb-0">Aún no has entregado pedidos.</p></div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

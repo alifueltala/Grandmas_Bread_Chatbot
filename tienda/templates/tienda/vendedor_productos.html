@@ -1,0 +1,64 @@
+{% extends 'tienda/base.html' %}
+{% load l10n %}
+{% block titulo %}Mis Productos - {{ NOMBRE_SISTEMA }}{% endblock %}
+
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h3 class="neon-title mb-0"><i class="bi bi-box-seam-fill"></i> Mis Productos</h3>
+    <a href="{% url 'vendedor_producto_nuevo' %}" class="btn btn-neon rounded-pill px-4"><i class="bi bi-plus-lg me-1"></i> Nuevo producto</a>
+</div>
+
+<p class="small-muted">El disponible aumenta cuando producción libera un lote y baja con cada pedido. Los productos no se borran:
+    se desactivan para conservar su historial.</p>
+
+<div class="card card-custom p-4">
+    <div class="table-responsive">
+        <table class="table table-dark table-hover align-middle mb-0">
+            <thead>
+                <tr class="text-info">
+                    <th>Producto</th>
+                    <th>Categoría</th>
+                    <th>Precio</th>
+                    <th>Vida útil</th>
+                    <th>Disponible</th>
+                    <th class="text-end">Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in productos %}
+                <tr {% if not p.activo %}class="opacity-50"{% endif %}>
+                    <td>
+                        <div class="d-flex align-items-center gap-2">
+                            {% if p.image %}<img src="{{ p.image.url }}" alt="" style="width:44px;height:44px;object-fit:cover;border-radius:8px;">{% endif %}
+                            <span>{{ p.name }}{% if not p.activo %} <span class="badge bg-secondary">Inactivo</span>{% endif %}</span>
+                        </div>
+                    </td>
+                    <td>{{ p.categoria.nombre|default:"—" }}</td>
+                    <td>${{ p.price|unlocalize }}</td>
+                    <td>{{ p.vida_util_horas }} h</td>
+                    <td>
+                        {% if p.stock == 0 %}<span class="badge bg-danger">Agotado</span>
+                        {% elif p.stock <= 3 %}<span class="badge bg-warning text-dark">{{ p.stock }} (bajo)</span>
+                        {% else %}{{ p.stock }}{% endif %}
+                    </td>
+                    <td class="text-end text-nowrap">
+                        <a href="{% url 'vendedor_producto_editar' p.id %}" class="btn btn-outline-info btn-sm"><i class="bi bi-pencil"></i> Editar</a>
+                        <form method="POST" action="{% url 'vendedor_producto_eliminar' p.id %}" class="d-inline"
+                              {% if p.activo %}onsubmit="return confirm('¿Desactivar «{{ p.name|escapejs }}»? Dejará de verse en la tienda.');"{% endif %}>
+                            {% csrf_token %}
+                            {% if p.activo %}
+                            <button type="submit" class="btn btn-outline-danger btn-sm" title="Desactivar"><i class="bi bi-eye-slash"></i></button>
+                            {% else %}
+                            <button type="submit" class="btn btn-outline-success btn-sm" title="Activar"><i class="bi bi-eye"></i></button>
+                            {% endif %}
+                        </form>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="6" class="text-center text-soft py-4">Aún no tienes productos. ¡Crea el primero!</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

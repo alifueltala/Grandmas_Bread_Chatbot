@@ -1,0 +1,91 @@
+{% extends 'tienda/base.html' %}
+{% block titulo %}Indicadores - {{ NOMBRE_SISTEMA }}{% endblock %}
+
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <h3 class="neon-title mb-0"><i class="bi bi-graph-up"></i> Indicadores</h3>
+    <form method="GET" class="d-flex gap-2 align-items-center flex-wrap">
+        <input type="date" name="desde" value="{{ desde|date:'Y-m-d' }}" class="form-control form-control-sm" style="width:auto">
+        <span class="text-soft">a</span>
+        <input type="date" name="hasta" value="{{ hasta|date:'Y-m-d' }}" class="form-control form-control-sm" style="width:auto">
+        {% if hay_simulados %}<div class="form-check ms-2"><input type="checkbox" class="form-check-input" name="simulados" value="1" id="sim" {% if simulados %}checked{% endif %}>
+            <label class="form-check-label small" for="sim">Incluir datos simulados</label></div>{% endif %}
+        <button class="btn btn-neon btn-sm rounded-pill px-3">Aplicar</button>
+        <a href="{% url 'planta_exportar_powerbi' %}{% if simulados %}?simulados=1{% endif %}" class="btn btn-outline-info btn-sm rounded-pill"><i class="bi bi-download"></i> Exportar para Power BI</a>
+    </form>
+</div>
+
+{% if simulados %}
+<div class="alert alert-warning small"><i class="bi bi-exclamation-triangle"></i> Estás viendo <strong>datos simulados de demostración</strong>.
+    Sirven para probar el sistema y las fórmulas; <strong>no son resultados de la planta</strong> y no deben reportarse como tales.</div>
+{% endif %}
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3"><div class="card card-custom p-3 h-100"><div class="small-muted">Sobrante al cierre</div>
+        <div class="kpi text-warning">{{ k.sobrante_pct|default_if_none:"—" }}{% if k.sobrante_pct is not None %}%{% endif %}</div>
+        <div class="small-muted">{{ k.sobrante_unidades }} de {{ k.producido }} u. producidas</div></div></div>
+    <div class="col-6 col-lg-3"><div class="card card-custom p-3 h-100"><div class="small-muted">Desperdicio (descarte)</div>
+        <div class="kpi text-danger">{{ k.desperdicio_kg }} kg</div><div class="small-muted">sin doble conteo</div></div></div>
+    <div class="col-6 col-lg-3"><div class="card card-custom p-3 h-100"><div class="small-muted">Faltante registrado</div>
+        <div class="kpi text-info">{{ k.faltante_unidades }} u.</div><div class="small-muted">demanda no atendida</div></div></div>
+    <div class="col-6 col-lg-3"><div class="card card-custom p-3 h-100"><div class="small-muted">OTIF</div>
+        <div class="kpi text-success">{{ k.otif_pct|default_if_none:"—" }}{% if k.otif_pct is not None %}%{% endif %}</div>
+        <div class="small-muted">de {{ k.entregados }} pedidos entregados</div></div></div>
+    <div class="col-6 col-lg-3"><div class="card card-custom p-3 h-100"><div class="small-muted">Pedido sin error</div>
+        <div class="kpi text-success">{{ k.pedido_sin_error_pct|default_if_none:"—" }}{% if k.pedido_sin_error_pct is not None %}%{% endif %}</div>
+        <div class="small-muted">de {{ k.pedidos_revisados }} revisados</div></div></div>
+    <div class="col-6 col-lg-3"><div class="card card-custom p-3 h-100"><div class="small-muted">Lead time operativo</div>
+        <div class="kpi text-info">{{ k.lead_time_min|default_if_none:"—" }}{% if k.lead_time_min is not None %} min{% endif %}</div>
+        <div class="small-muted">confirmación → entrega</div></div></div>
+    <div class="col-6 col-lg-3"><div class="card card-custom p-3 h-100"><div class="small-muted">Tiempo de planificación</div>
+        <div class="kpi text-info">{{ k.tiempo_planificacion_min|default_if_none:"—" }}{% if k.tiempo_planificacion_min is not None %} min{% endif %}</div>
+        <div class="small-muted">{{ k.planes_aprobados }} planes aprobados</div></div></div>
+    <div class="col-6 col-lg-3"><div class="card card-custom p-3 h-100"><div class="small-muted">Pedidos del periodo</div>
+        <div class="kpi">{{ k.pedidos }}</div><div class="small-muted">todos los canales</div></div></div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-6"><div class="card card-custom p-4 h-100">
+        <h5 class="text-info">E2 · Comparación por canal</h5>
+        <table class="table table-dark table-sm mb-0">
+            <tr class="text-info"><th>Canal</th><th>Pedidos</th><th>Sin error</th><th>OTIF</th><th>Lead time</th></tr>
+            {% for canal, v in k.por_canal.items %}<tr><td>{{ canal }}</td><td>{{ v.pedidos }}</td><td>{{ v.sin_error|default_if_none:"—" }}%</td><td>{{ v.otif|default_if_none:"—" }}%</td><td>{{ v.lead_time|default_if_none:"—" }} min</td></tr>
+            {% empty %}<tr><td colspan="5" class="text-soft">Sin pedidos en el periodo.</td></tr>{% endfor %}
+        </table>
+    </div></div>
+    <div class="col-lg-6"><div class="card card-custom p-4 h-100">
+        <h5 class="text-info">E3 · Agente frente a responsable</h5>
+        <table class="table table-dark table-sm mb-0">
+            <tr class="text-info"><th>Origen</th><th>Planes</th><th>Aprob./Rech.</th><th>Tiempo</th><th>Líneas ajustadas</th><th>Error vs demanda</th></tr>
+            {% for origen, v in e3.items %}<tr><td>{{ origen }}</td><td>{{ v.planes }}</td><td>{{ v.aprobados }}/{{ v.rechazados }}</td><td>{{ v.tiempo_min|default_if_none:"—" }} min</td><td>{{ v.lineas_ajustadas_pct|default_if_none:"—" }}%</td><td>{{ v.error_frente_demanda|default_if_none:"—" }} u.</td></tr>
+            {% empty %}<tr><td colspan="6" class="text-soft">Sin planes en el periodo.</td></tr>{% endfor %}
+        </table>
+        <p class="small-muted mt-2 mb-0">El plan no ejecutado se evalúa de forma contrafactual (misma información, sin ejecución).</p>
+    </div></div>
+</div>
+
+<div class="card card-custom p-4 mb-4">
+    <h5 class="text-info">E1 · Evaluación del pronóstico (origen móvil, sin datos futuros)</h5>
+    <table class="table table-dark table-sm">
+        <tr class="text-info"><th>Modelo</th><th>Predicciones (n)</th><th>MAE (u.)</th><th>WAPE</th><th>MAPE (solo D&gt;0)</th><th>Sesgo (u.)</th></tr>
+        {% for codigo, r in evaluacion.items %}
+        <tr><td>{% for c, n in modelos.items %}{% if c == codigo %}{{ n }}{% endif %}{% endfor %}</td><td>{{ r.n }}</td><td>{{ r.mae|default_if_none:"—" }}</td>
+            <td>{{ r.wape|default_if_none:"—" }}{% if r.wape is not None %}%{% endif %}</td>
+            <td>{{ r.mape|default_if_none:"—" }}{% if r.mape is not None %}% <span class="small-muted">({{ r.cobertura_mape }})</span>{% endif %}</td>
+            <td>{{ r.sesgo|default_if_none:"—" }}</td></tr>
+        {% endfor %}
+    </table>
+    {% if por_producto %}
+    <details><summary class="text-info small">Detalle por producto</summary>
+        <table class="table table-dark table-sm small mt-2 mb-0">
+            <tr class="text-info"><th>Producto</th>{% for c, n in modelos.items %}<th>{{ n }} (MAE / WAPE)</th>{% endfor %}</tr>
+            {% for f in por_producto %}<tr><td>{{ f.producto.name }}</td>
+                <td>{{ f.semana_anterior.mae|default_if_none:"—" }} / {{ f.semana_anterior.wape|default_if_none:"—" }}%</td>
+                <td>{{ f.promedio_4_semanas.mae|default_if_none:"—" }} / {{ f.promedio_4_semanas.wape|default_if_none:"—" }}%</td></tr>{% endfor %}
+        </table>
+    </details>
+    {% endif %}
+    <p class="small-muted mt-2 mb-0">D = unidades solicitadas en pedidos no cancelados + faltantes registrados, por día de promesa. Los días sin
+        operación no se cuentan como ventas cero. Sesgo positivo = el modelo sobreestima.</p>
+</div>
+{% endblock %}

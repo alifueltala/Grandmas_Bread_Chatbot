@@ -1,0 +1,54 @@
+{% load l10n %}
+<div class="card card-custom p-4 mb-3">
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+        <div>
+            <h5 class="mb-1 text-white">Pedido #TUL-{{ venta.id }} {% include 'tienda/_estado.html' %}</h5>
+            <small class="text-warning"><i class="bi bi-alarm"></i> Entregar hasta {{ venta.fecha_promesa|date:"d/m H:i"|default:"(sin horario)" }}</small>
+            {% if venta.zona %}<small class="text-soft"> · Zona {{ venta.zona }}</small>{% endif %}
+        </div>
+        <div class="text-end">
+            <div class="price-tag">${{ venta.total|unlocalize }}</div>
+            <small class="text-soft">{{ venta.metodo_pago }}</small>
+        </div>
+    </div>
+    <hr class="border-secondary">
+    <div class="row g-3">
+        <div class="col-md-6">
+            <div><i class="bi bi-person-fill text-info"></i> {{ venta.cliente_nombre }}</div>
+            <div><i class="bi bi-telephone-fill text-info"></i> <a href="tel:{{ venta.telefono }}" class="text-info">{{ venta.telefono }}</a></div>
+            <div><i class="bi bi-geo-alt-fill text-info"></i> {{ venta.direccion }}{% if venta.referencia_acceso %} <span class="small-muted">({{ venta.referencia_acceso }})</span>{% endif %}
+                <a href="https://www.google.com/maps/search/?api=1&query={{ venta.direccion|add:', Tulcán, Ecuador'|urlencode }}" target="_blank" class="btn btn-outline-info btn-sm py-0 ms-1"><i class="bi bi-map"></i> Mapa</a>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <ul class="list-unstyled mb-0 text-soft">
+                {% for d in venta.detalles.all %}<li>{{ d.cantidad_confirmada|default_if_none:d.cantidad }} × {{ d.producto.name|default:"(producto eliminado)" }}</li>{% endfor %}
+            </ul>
+        </div>
+    </div>
+    {% if accion == 'tomar' %}
+    <form method="POST" action="{% url 'repartidor_tomar' venta.id %}" class="mt-3 text-end">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-neon rounded-pill px-4"><i class="bi bi-hand-index-thumb me-1"></i> Tomar pedido (registrar salida)</button>
+    </form>
+    {% elif accion == 'entregar' %}
+    <div class="d-flex justify-content-end gap-2 mt-3 flex-wrap">
+        <details>
+            <summary class="btn btn-outline-warning btn-sm rounded-pill">Reportar problema</summary>
+            <form method="POST" action="{% url 'repartidor_incidencia' venta.id %}" class="d-flex gap-2 mt-2">
+                {% csrf_token %}
+                <select name="tipo" class="form-select form-select-sm"><option value="no_recibido">No recibido</option><option value="entrega_parcial">Entrega parcial</option><option value="reclamo">Reclamo</option></select>
+                <input name="descripcion" class="form-control form-control-sm" placeholder="Qué pasó" required>
+                <button class="btn btn-warning btn-sm">Enviar</button>
+            </form>
+        </details>
+        <form method="POST" action="{% url 'repartidor_entregar' venta.id %}"
+              onsubmit="return confirm('¿Confirmas que entregaste el pedido #TUL-{{ venta.id }}?');">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-success rounded-pill px-4"><i class="bi bi-check-circle-fill me-1"></i> Marcar como entregado</button>
+        </form>
+    </div>
+    {% elif venta.entregado_en %}
+    <div class="small mt-2 {% if venta.a_tiempo %}text-success{% else %}text-danger{% endif %}">Entregado {{ venta.entregado_en|date:"d/m H:i" }} — {% if venta.a_tiempo %}a tiempo{% else %}fuera de la promesa{% endif %}</div>
+    {% endif %}
+</div>

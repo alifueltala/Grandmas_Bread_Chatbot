@@ -1,0 +1,53 @@
+{% extends 'tienda/base.html' %}
+{% load l10n %}
+{% block titulo %}Mis Ventas - {{ NOMBRE_SISTEMA }}{% endblock %}
+
+{% block contenido %}
+<h3 class="neon-title mb-4"><i class="bi bi-cash-coin"></i> Mis Ventas</h3>
+
+<div class="row g-4 mb-4">
+    <div class="col-md-6">
+        <div class="card card-custom p-4 text-center">
+            <h6 class="text-soft">Total vendido</h6>
+            <h2 class="text-info fw-bold mb-0">${{ total|unlocalize }}</h2>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card card-custom p-4 text-center">
+            <h6 class="text-soft">Ventas de tus productos</h6>
+            <h2 class="text-warning fw-bold mb-0">{{ detalles|length }}</h2>
+        </div>
+    </div>
+</div>
+
+<div class="card card-custom p-4">
+    <div class="table-responsive">
+        <table class="table table-dark table-hover align-middle mb-0">
+            <thead>
+                <tr class="text-info">
+                    <th>Pedido</th>
+                    <th>Fecha</th>
+                    <th>Producto</th>
+                    <th>Cantidad</th>
+                    <th>Subtotal</th>
+                    <th>Estado</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for d in detalles %}
+                <tr>
+                    <td>#TUL-{{ d.venta.id }}</td>
+                    <td>{{ d.venta.fecha|date:"d/m/Y H:i" }}</td>
+                    <td>{{ d.producto.name }}</td>
+                    <td>{{ d.cantidad }}</td>
+                    <td class="text-success fw-bold">${{ d.subtotal|unlocalize }}</td>
+                    <td>{% include 'tienda/_estado.html' with venta=d.venta %}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="6" class="text-center text-soft py-4">Todavía no se ha vendido ninguno de tus productos.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

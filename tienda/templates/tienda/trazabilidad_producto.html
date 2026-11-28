@@ -1,0 +1,25 @@
+{% extends 'tienda/base.html' %}
+{% block titulo %}{{ producto.name }} - Trazabilidad{% endblock %}
+
+{% block contenido %}
+<div class="card card-custom p-4" style="max-width: 820px;">
+    <div class="d-flex gap-4 flex-wrap">
+        {% if producto.image %}<img src="{{ producto.image.url }}" alt="" style="width:160px;height:160px;object-fit:cover;border-radius:12px;">{% endif %}
+        <div>
+            <span class="badge bg-info text-dark mb-2">Consulta pública de trazabilidad</span>
+            <h3 class="neon-title">{{ producto.name }}</h3>
+            <p class="text-soft">{{ producto.description }}</p>
+            <div class="small text-soft">Categoría: {{ producto.categoria.nombre|default:"—" }} · Vida útil comercial: {{ producto.vida_util_horas }} horas
+                {% if producto.requiere_frio %}· <i class="bi bi-snow"></i> Requiere frío{% endif %}</div>
+            {% if producto.criterio_vida_util %}<div class="small-muted mt-1">Criterio: {{ producto.criterio_vida_util }}</div>{% endif %}
+        </div>
+    </div>
+    <h6 class="text-info mt-4">Últimos lotes producidos</h6>
+    <ul class="list-unstyled">
+        {% for l in lotes %}
+        <li class="py-1"><a href="{% url 'trazabilidad_lote' l.codigo %}" class="text-info">{{ l.codigo }}</a>
+            <span class="small text-soft">· producido {{ l.fecha_evento|date:"d/m/Y H:i" }} · vence {{ l.vence_en|date:"d/m/Y H:i" }}</span></li>
+        {% empty %}<li class="small-muted">Todavía no hay lotes registrados para este producto.</li>{% endfor %}
+    </ul>
+</div>
+{% endblock %}

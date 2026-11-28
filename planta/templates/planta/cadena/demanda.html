@@ -1,0 +1,33 @@
+{% extends 'tienda/base.html' %}
+{% load l10n %}
+{% block titulo %}Demanda - {{ NOMBRE_SISTEMA }}{% endblock %}
+
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-1">
+    <h3 class="neon-title mb-0"><i class="bi bi-graph-up-arrow"></i> Inventarios · Demanda</h3>
+    <a href="{% url 'planta_indicadores' %}" class="btn btn-outline-info btn-sm rounded-pill">Ver precisión del pronóstico</a>
+</div>
+<p class="text-soft small mb-4">Pronóstico de los próximos 7 días (promedio del mismo día en las 4 semanas anteriores) y demanda por tipo de cliente.</p>
+
+<div class="card card-custom p-4 mb-4">
+    <h5 class="text-info">Pronóstico por producto (unidades)</h5>
+    <div class="table-responsive">
+    <table class="table table-dark table-sm align-middle mb-0">
+        <thead><tr class="text-info"><th>Producto</th>{% for f in fechas %}<th class="text-center">{{ f|date:"D d/m" }}</th>{% endfor %}<th>Total</th></tr></thead>
+        {% for fila in filas %}
+        <tr><td>{{ fila.producto.name }}</td>{% for v in fila.valores %}<td class="text-center">{% if v is None %}<span class="small-muted">—</span>{% else %}{{ v|floatformat:0 }}{% endif %}</td>{% endfor %}<td class="fw-bold">{{ fila.total|floatformat:0 }}</td></tr>
+        {% endfor %}
+    </table>
+    </div>
+    <p class="small-muted mt-2 mb-0">"—" = sin histórico suficiente o día sin operación.</p>
+</div>
+
+<div class="card card-custom p-4">
+    <div class="d-flex justify-content-between"><h5 class="text-info">Demanda por tipo de cliente (últimos 28 días)</h5>
+        <a href="?{% if not simulados %}simulados=1{% endif %}" class="small text-info">{% if simulados %}Ocultar{% else %}Incluir{% endif %} datos simulados</a></div>
+    <table class="table table-dark table-sm mb-0">
+        <thead><tr class="text-info"><th>Tipo de cliente</th><th>Pedidos</th><th>Unidades</th><th>Ventas</th></tr></thead>
+        {% for t in por_tipo %}<tr><td>{{ t.tipo }}</td><td>{{ t.pedidos }}</td><td>{{ t.unidades }}</td><td>${{ t.total|unlocalize }}</td></tr>{% endfor %}
+    </table>
+</div>
+{% endblock %}

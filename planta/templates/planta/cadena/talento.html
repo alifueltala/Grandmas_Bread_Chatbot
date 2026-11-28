@@ -1,0 +1,45 @@
+{% extends 'tienda/base.html' %}
+{% block titulo %}Talento humano - {{ NOMBRE_SISTEMA }}{% endblock %}
+
+{% block contenido %}
+<h3 class="neon-title mb-1"><i class="bi bi-person-badge"></i> Talento humano · Roles</h3>
+<p class="text-soft small mb-4">Personal del sistema y lo que cada rol puede hacer. Los clientes se registran solos desde la tienda ({{ clientes }} registrados).</p>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        {% for r in roles %}
+        <div class="card card-custom p-4 mb-3">
+            <h5 class="text-info mb-2">{{ r.nombre }} <span class="badge bg-dark">{{ r.usuarios|length }}</span></h5>
+            <table class="table table-dark table-sm align-middle mb-0">
+                {% for u in r.usuarios %}
+                <tr {% if not u.is_active %}class="opacity-50"{% endif %}><td>{{ u.username }}</td><td>{{ u.get_full_name|default:"—" }}</td><td class="small">{{ u.email|default:"" }}</td>
+                    <td class="small">{{ u.last_login|date:"d/m/Y H:i"|default:"nunca ingresó" }}</td>
+                    <td class="text-end">{% if puede_editar and u != user %}<form method="POST">{% csrf_token %}<input type="hidden" name="accion" value="activar"><input type="hidden" name="usuario" value="{{ u.id }}">
+                        <button class="btn btn-sm {% if u.is_active %}btn-outline-danger{% else %}btn-outline-success{% endif %}">{% if u.is_active %}Desactivar{% else %}Activar{% endif %}</button></form>{% endif %}</td></tr>
+                {% empty %}<tr><td class="text-soft">Sin usuarios.</td></tr>{% endfor %}
+            </table>
+        </div>
+        {% endfor %}
+    </div>
+    <div class="col-lg-4">
+        <div class="card card-custom p-4 mb-3">
+            <h6 class="text-info">Qué hace cada rol</h6>
+            <ul class="small text-soft mb-0 ps-3">
+                <li><strong>Responsable de producción:</strong> abastecimiento, producción, inventarios, distribución, clientes y reportes.</li>
+                <li><strong>Vendedor:</strong> productos, pedidos y pagos.</li>
+                <li><strong>Repartidor:</strong> toma y entrega pedidos.</li>
+                <li><strong>Administrador:</strong> todo, incluido el personal.</li>
+            </ul>
+        </div>
+        {% if puede_editar %}
+        <form method="POST" class="card card-custom p-4">
+            {% csrf_token %}<input type="hidden" name="accion" value="crear">
+            <h5 class="text-info">Nuevo integrante</h5>
+            {{ form.non_field_errors }}
+            {% for campo in form %}<div class="mb-2"><label class="form-label small mb-1">{{ campo.label }}</label>{{ campo }}{{ campo.errors }}</div>{% endfor %}
+            <button class="btn btn-neon rounded-pill px-4 mt-2">Crear usuario</button>
+        </form>
+        {% else %}<div class="alert alert-info small">Solo el administrador puede crear o desactivar personal.</div>{% endif %}
+    </div>
+</div>
+{% endblock %}

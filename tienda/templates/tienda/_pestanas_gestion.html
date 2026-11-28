@@ -1,0 +1,55 @@
+{# Pestañas de gestión de pedidos dentro de la tienda #}
+{% if gestion.tipo == 'personal' %}
+<div class="mb-4">
+    <div class="d-flex align-items-baseline gap-3 mb-2">
+        <h3 class="fw-bold neon-title mb-0">Gestión de Pedidos</h3>
+        <span class="small-muted">Toca una pestaña para ver y atender los pedidos</span>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a href="{% url 'gestion_pedidos' %}?estado=por_entregar" class="btn btn-sm rounded-pill btn-neon">
+            <i class="bi bi-truck"></i> Por entregar <span class="badge bg-dark ms-1">{{ gestion.por_entregar }}</span></a>
+        <a href="{% url 'gestion_pedidos' %}?estado=hoy" class="btn btn-sm rounded-pill btn-outline-info">
+            <i class="bi bi-calendar-day"></i> Para hoy <span class="badge bg-dark ms-1">{{ gestion.hoy }}</span></a>
+        <a href="{% url 'gestion_pedidos' %}?estado=pendiente" class="btn btn-sm rounded-pill btn-outline-warning">
+            <i class="bi bi-hourglass-split"></i> Por confirmar <span class="badge bg-dark ms-1">{{ gestion.por_confirmar }}</span></a>
+        <a href="{% url 'gestion_pedidos' %}?estado=en_camino" class="btn btn-sm rounded-pill btn-outline-info">
+            <i class="bi bi-geo-alt"></i> En camino <span class="badge bg-dark ms-1">{{ gestion.en_camino }}</span></a>
+        <a href="{% url 'gestion_pagos' %}?estado=por_verificar" class="btn btn-sm rounded-pill btn-outline-warning">
+            <i class="bi bi-bank"></i> Pagos por verificar <span class="badge bg-dark ms-1">{{ gestion.por_verificar }}</span></a>
+        <a href="{% url 'gestion_pagos' %}?estado=pendiente" class="btn btn-sm rounded-pill btn-outline-info">
+            <i class="bi bi-receipt"></i> Falta comprobante <span class="badge bg-dark ms-1">{{ gestion.sin_comprobante }}</span></a>
+        <a href="{% url 'pedido_telefonico' %}" class="btn btn-sm rounded-pill btn-outline-info">
+            <i class="bi bi-telephone-plus"></i> Registrar pedido</a>
+        {% if user.is_staff or user.role == 'production' %}
+        <a href="{% url 'cuentas_bancarias' %}" class="btn btn-sm rounded-pill btn-outline-info">
+            <i class="bi bi-qr-code"></i> Cuentas y QR</a>
+        {% endif %}
+    </div>
+</div>
+{% elif gestion.tipo == 'repartidor' %}
+<div class="mb-4">
+    <h3 class="fw-bold neon-title mb-2">Mis Entregas</h3>
+    <div class="d-flex flex-wrap gap-2">
+        <a href="{% url 'repartidor_entregas' %}" class="btn btn-sm rounded-pill btn-neon">
+            <i class="bi bi-box-seam"></i> Disponibles para tomar <span class="badge bg-dark ms-1">{{ gestion.disponibles }}</span></a>
+        <a href="{% url 'repartidor_entregas' %}" class="btn btn-sm rounded-pill btn-outline-info">
+            <i class="bi bi-truck"></i> En camino <span class="badge bg-dark ms-1">{{ gestion.en_camino }}</span></a>
+    </div>
+</div>
+{% elif not user.is_authenticated %}
+<div class="mb-4">
+    <div class="d-flex align-items-baseline gap-3 mb-2 flex-wrap">
+        <h3 class="fw-bold neon-title mb-0">Gestión de Pedidos</h3>
+        <span class="small-muted"><i class="bi bi-lock"></i> Solo para el personal de la tienda: al tocar una pestaña te pedirá iniciar sesión</span>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a href="{% url 'login' %}?next={% url 'gestion_pedidos' %}%3Festado%3Dpor_entregar" class="btn btn-sm rounded-pill btn-neon"><i class="bi bi-truck"></i> Por entregar</a>
+        <a href="{% url 'login' %}?next={% url 'gestion_pedidos' %}%3Festado%3Dhoy" class="btn btn-sm rounded-pill btn-outline-info"><i class="bi bi-calendar-day"></i> Para hoy</a>
+        <a href="{% url 'login' %}?next={% url 'gestion_pedidos' %}%3Festado%3Dpendiente" class="btn btn-sm rounded-pill btn-outline-warning"><i class="bi bi-hourglass-split"></i> Por confirmar</a>
+        <a href="{% url 'login' %}?next={% url 'gestion_pedidos' %}%3Festado%3Den_camino" class="btn btn-sm rounded-pill btn-outline-info"><i class="bi bi-geo-alt"></i> En camino</a>
+        <a href="{% url 'login' %}?next={% url 'gestion_pagos' %}" class="btn btn-sm rounded-pill btn-outline-warning"><i class="bi bi-bank"></i> Pagos y transferencias</a>
+        <a href="{% url 'login' %}?next={% url 'cuentas_bancarias' %}" class="btn btn-sm rounded-pill btn-outline-info"><i class="bi bi-qr-code"></i> Cuentas y QR</a>
+        <a href="{% url 'login' %}?next={% url 'repartidor_entregas' %}" class="btn btn-sm rounded-pill btn-outline-info"><i class="bi bi-box-seam"></i> Entregas (repartidor)</a>
+    </div>
+</div>
+{% endif %}

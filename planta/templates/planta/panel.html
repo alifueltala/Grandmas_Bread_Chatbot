@@ -1,0 +1,49 @@
+{% extends 'tienda/base.html' %}
+{% block titulo %}Panel de planta - {{ NOMBRE_SISTEMA }}{% endblock %}
+
+{% block contenido %}
+<h3 class="neon-title mb-1"><i class="bi bi-speedometer2"></i> Panel de planta</h3>
+<p class="text-soft small mb-4">Hoy {{ hoy|date:"l d/m/Y" }}. Lo que requiere tu atención ahora.</p>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3"><a href="{% url 'gestion_pedidos' %}" class="text-decoration-none"><div class="card card-custom p-3 h-100">
+        <div class="small-muted">Pedidos por confirmar</div><div class="kpi text-warning">{{ pedidos_por_confirmar }}</div></div></a></div>
+    <div class="col-md-3"><a href="{% url 'planta_planes' %}" class="text-decoration-none"><div class="card card-custom p-3 h-100">
+        <div class="small-muted">Planes pendientes de aprobación</div><div class="kpi text-info">{{ planes_pendientes }}</div></div></a></div>
+    <div class="col-md-3"><a href="{% url 'planta_lotes' %}" class="text-decoration-none"><div class="card card-custom p-3 h-100">
+        <div class="small-muted">Lotes en verificación</div><div class="kpi text-info">{{ lotes_verificacion|length }}</div></div></a></div>
+    <div class="col-md-3"><a href="{% url 'planta_odoo' %}" class="text-decoration-none"><div class="card card-custom p-3 h-100">
+        <div class="small-muted">Envíos a Odoo con error</div><div class="kpi {% if odoo_errores %}text-danger{% else %}text-success{% endif %}">{{ odoo_errores }}</div></div></a></div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="card card-custom p-4 h-100">
+            <h5 class="text-info"><i class="bi bi-calendar2-check"></i> Plan aprobado de hoy</h5>
+            {% if plan_hoy %}
+            <table class="table table-dark table-sm mb-0">
+                <thead><tr class="text-info"><th>Producto</th><th>Aprobado</th><th>Producido</th></tr></thead>
+                {% for d in plan_hoy.detalles.all %}{% if d.cantidad_aprobada %}
+                <tr><td>{{ d.producto.name }}</td><td>{{ d.cantidad_aprobada }}</td>
+                    <td>{{ d.cantidad_producida }}{% if d.cantidad_producida >= d.cantidad_aprobada %} <i class="bi bi-check-circle text-success"></i>{% endif %}</td></tr>
+                {% endif %}{% endfor %}
+            </table>
+            {% else %}
+            <p class="text-soft">No hay plan aprobado para hoy.</p>
+            <a href="{% url 'planta_planes' %}?fecha={{ hoy|date:'Y-m-d' }}" class="btn btn-neon btn-sm rounded-pill">Planificar hoy</a>
+            {% endif %}
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card card-custom p-4 h-100">
+            <h5 class="text-info"><i class="bi bi-exclamation-triangle"></i> Alertas</h5>
+            <ul class="list-unstyled mb-0">
+                {% for l in lotes_por_vencer %}<li class="py-1"><span class="badge bg-warning text-dark">Por vencer</span> {{ l.codigo }} ({{ l.producto.name }}): {{ l.disponible }} u. vence {{ l.vence_en|date:"d/m H:i" }}</li>{% endfor %}
+                {% for i in insumos_bajos %}<li class="py-1"><span class="badge bg-danger">Insumo bajo</span> {{ i.nombre }}: {{ i.stock|floatformat:3 }} {{ i.unidad }} (mínimo {{ i.stock_minimo|floatformat:3 }})</li>{% endfor %}
+                {% for p, disponible, kardex in diferencias %}<li class="py-1"><span class="badge bg-danger">Kardex</span> {{ p.name }}: disponible {{ disponible }} ≠ kardex {{ kardex }}</li>{% endfor %}
+                {% if not lotes_por_vencer and not insumos_bajos and not diferencias %}<li class="text-success small"><i class="bi bi-check-circle"></i> Sin alertas de lotes, insumos ni inventario.</li>{% endif %}
+            </ul>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,388 @@
+{% extends 'tienda/base.html' %}
+{% load l10n %}
+
+{% block sidebar_extra %}
+                    <div class="mb-4">
+                        <small class="text-uppercase sidebar-header d-block mb-2">Categorías</small>
+                        <a href="{% url 'lista_productos' %}" class="category-link {% if not request.GET.categoria %}active{% endif %} mb-1">Todas</a>
+                        {% for cat in categorias %}
+                            <a href="?categoria={{ cat.id }}" class="category-link {% if request.GET.categoria == cat.id|stringformat:'s' %}active{% endif %} mb-1">
+                                {{ cat.nombre }}
+                            </a>
+                        {% endfor %}
+                    </div>
+
+                    <!-- Estado del Carrito -->
+                    <div class="card bg-dark border border-info p-3 mb-3">
+                        <small class="text-info mb-1 fw-bold">Estado del Carrito</small>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="text-white"><i class="bi bi-cart3 text-info fs-5 me-1"></i> <span id="cart-count-side">0</span> items</span>
+                            <button class="btn btn-sm btn-neon px-3" data-bs-toggle="modal" data-bs-target="#cartModal" onclick="mostrarPasoCarrito()">Ver</button>
+                        </div>
+                    </div>
+
+                    <!-- Widget de Geolocalización -->
+                    <div class="card bg-dark border border-info p-2 mt-4">
+                        <small class="text-info fw-bold mb-1 d-flex align-items-center gap-1">
+                            <i class="bi bi-geo-alt-fill"></i> Zona de reparto (Tulcán)
+                        </small>
+                        <div style="width: 100%; height: 160px; border-radius: 6px; overflow: hidden; border: 1px solid #00f3ff55;">
+                            <iframe width="100%" height="100%" frameborder="0" scrolling="no" marginheight="0" marginwidth="0" 
+                                src="https://maps.google.com/maps?q=0.8116,-77.7172&z=13&output=embed">
+                            </iframe>
+                        </div>
+                        <small class="text-muted text-center mt-1" style="font-size: 0.7rem;">Cobertura de entregas</small>
+                    </div>
+
+{% endblock %}
+
+{% block barra_extra %}
+                        <button class="btn btn-outline-info rounded-circle position-relative p-2" type="button" data-bs-toggle="modal" data-bs-target="#cartModal" onclick="mostrarPasoCarrito()" title="Ver Carrito">
+                            <i class="bi bi-cart3 fs-5"></i>
+                            <span id="cart-badge" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">0</span>
+                        </button>
+{% endblock %}
+
+{% block contenido %}
+                <!-- Sección de Bienvenida -->
+                <div class="hero-section p-4 p-md-5 mb-4">
+                    <div class="row align-items-center">
+                        <div class="col-lg-8">
+                            <span class="badge bg-info text-dark mb-2 px-3 py-2 rounded-pill fw-bold">{{ NOMBRE_SISTEMA }}</span>
+                            <h1 class="display-6 fw-bold neon-title">Pan fresco del día, producido según la demanda</h1>
+                            <p class="text-light mt-3 fs-5" style="color: #e2e8f0 !important;">
+                                Panes, pastelería, galletería y salados de la planta de panificación. Elige el día y el horario de entrega o retiro, y consulta el lote de cada producto con su código QR.
+                            </p>
+                        </div>
+                        <div class="col-lg-4 text-center mt-3 mt-lg-0">
+                            <div class="p-3 bg-dark rounded-4 border border-info">
+                                <i class="bi bi-shield-check text-info display-4"></i>
+                                <h5 class="fw-bold mt-2 text-info">Trazabilidad por lote</h5>
+                                <p class="small text-light mb-0">Cada lote tiene su QR con fecha de producción y vencimiento.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                {% include 'tienda/_pestanas_gestion.html' %}
+
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                    <h3 class="fw-bold neon-title mb-0">Catálogo de Productos</h3>
+                    <span class="small-muted">{{ productos|length }} producto{{ productos|length|pluralize }}{% if request.GET.q %} para «{{ request.GET.q }}»{% endif %}</span>
+                </div>
+
+                <!-- Accesos rápidos por categoría -->
+                <div class="d-flex flex-wrap gap-2 mb-4">
+                    <a href="{% url 'lista_productos' %}" class="btn btn-sm rounded-pill {% if not request.GET.categoria %}btn-neon{% else %}btn-outline-info{% endif %}">Todas</a>
+                    {% for cat in categorias %}
+                    <a href="?categoria={{ cat.id }}" class="btn btn-sm rounded-pill {% if request.GET.categoria == cat.id|stringformat:'s' %}btn-neon{% else %}btn-outline-info{% endif %}">{{ cat.nombre }}</a>
+                    {% endfor %}
+                </div>
+
+                <!-- Productos agrupados por categoría -->
+                {% regroup productos by categoria as grupos %}
+                {% for grupo in grupos %}
+                <section class="mb-5" id="categoria-{{ grupo.grouper.id }}">
+                    <div class="d-flex align-items-baseline gap-3 border-bottom border-secondary pb-2 mb-3">
+                        <h4 class="neon-title mb-0">{{ grupo.grouper.nombre|default:"Otros" }}</h4>
+                        <span class="small-muted">{{ grupo.grouper.descripcion|default:"" }} · {{ grupo.list|length }} producto{{ grupo.list|length|pluralize }}</span>
+                    </div>
+                    <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 row-cols-xxl-4 g-4">
+                        {% for producto in grupo.list %}{% include 'tienda/_tarjeta_producto.html' %}{% endfor %}
+                    </div>
+                </section>
+                {% empty %}
+                <div class="text-center py-5">
+                    <i class="bi bi-box-seam fs-1 text-muted"></i>
+                    <p class="fs-5 text-light mt-2">No hay productos disponibles{% if request.GET.q %} para «{{ request.GET.q }}»{% endif %}.</p>
+                </div>
+                {% endfor %}
+
+{% endblock %}
+
+{% block despues_main %}
+    <!-- Modal del Carrito y Proceso de Checkout -->
+    <div class="modal fade" id="cartModal" tabindex="-1" aria-labelledby="cartModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content">
+                
+                <!-- PASO 1: Lista del Carrito -->
+                <div id="step-cart">
+                    <div class="modal-header border-bottom border-info">
+                        <h5 class="modal-title neon-title" id="cartModalLabel"><i class="bi bi-cart3"></i> Tu Carrito de Compras</h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <ul id="cart-items-list" class="list-group list-group-flush bg-transparent">
+                            <li class="list-group-item bg-transparent text-light text-center">El carrito está vacío.</li>
+                        </ul>
+                        <hr class="border-info">
+                        <div class="d-flex justify-content-between fw-bold fs-5">
+                            <span>Total a pagar:</span>
+                            <span id="cart-total" class="text-info">$0.00</span>
+                        </div>
+                    </div>
+                    <div class="modal-footer border-top border-info">
+                        <button type="button" class="btn btn-outline-danger btn-sm" onclick="vaciarCarrito()">Vaciar Carrito</button>
+                        <button type="button" id="btn-checkout" class="btn btn-neon" onclick="irACheckout()" disabled>Proceder al Pago <i class="bi bi-arrow-right"></i></button>
+                    </div>
+                </div>
+
+                <!-- PASO 2: Formulario de Checkout Tradicional (Django POST) -->
+                <div id="step-checkout" style="display: none;">
+                    <div class="modal-header border-bottom border-info">
+                        <h5 class="modal-title neon-title"><i class="bi bi-truck me-1"></i> Datos del pedido</h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <form id="checkout-form" method="POST" action="{% url 'procesar_pedido' %}" enctype="multipart/form-data">
+                            {% csrf_token %}
+                            <input type="hidden" id="carrito-oculto" name="carrito" value="[]">
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label">Nombre completo</label>
+                                    <input type="text" name="nombre" class="form-control" placeholder="Ej: Carlos Narváez" value="{% if user.is_authenticated %}{{ user.get_full_name|default:user.username }}{% endif %}" required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Teléfono / WhatsApp</label>
+                                    <input type="tel" name="telefono" class="form-control" placeholder="Ej: 0991234567" value="{% if user.is_authenticated %}{{ user.telefono }}{% endif %}" required>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label">Modalidad</label>
+                                    <select name="modalidad" id="modalidad" class="form-select" onchange="cambiarModalidad()">
+                                        <option value="entrega">Entrega a domicilio</option>
+                                        <option value="retiro">Retiro en la planta</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label">Día</label>
+                                    <input type="date" name="fecha_entrega" class="form-control" min="{{ hoy }}" max="{{ max_fecha }}" value="{{ hoy }}" required>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label">Horario</label>
+                                    <select name="franja" class="form-select" required>
+                                        {% for codigo, texto, fin in franjas %}<option value="{{ codigo }}">{{ texto }}</option>{% endfor %}
+                                    </select>
+                                </div>
+                                <div class="col-md-8 campo-entrega">
+                                    <label class="form-label">Dirección de entrega</label>
+                                    <input type="text" name="direccion" id="direccion" class="form-control" placeholder="Ej: Av. Veintimilla y Bolívar" value="{% if user.is_authenticated %}{{ user.direccion }}{% endif %}">
+                                </div>
+                                <div class="col-md-4 campo-entrega">
+                                    <label class="form-label">Zona</label>
+                                    <select name="zona" class="form-select">
+                                        <option value="">—</option>
+                                        {% for z in zonas %}<option value="{{ z.id }}" {% if user.zona_id == z.id %}selected{% endif %}>{{ z.nombre }}</option>{% endfor %}
+                                    </select>
+                                </div>
+                                <div class="col-12 campo-entrega">
+                                    <label class="form-label">Referencia para llegar (opcional)</label>
+                                    <input type="text" name="referencia" class="form-control" placeholder="Ej: casa azul, junto a la tienda" value="{% if user.is_authenticated %}{{ user.referencia_acceso }}{% endif %}">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Método de pago</label>
+                                    <select name="metodo_pago" id="metodo-pago" class="form-select" required onchange="cambiarMetodoPago()">
+                                        {% for metodo in metodos_pago %}
+                                        <option value="{{ metodo }}">{{ metodo }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Resumen de cobro</label>
+                                    <div class="p-2 bg-dark rounded border border-info text-center fw-bold text-info fs-5" id="checkout-total-summary">
+                                        Total: $0.00
+                                    </div>
+                                </div>
+                                <div class="col-12" id="bloque-transferencia" style="display:none">
+                                    <div class="p-3 rounded border border-info">
+                                        <div class="fw-bold text-info mb-2"><i class="bi bi-bank"></i> Paga a una de estas cuentas o escanea el QR</div>
+                                        {% include 'tienda/_cuentas_pago.html' %}
+                                        <div class="row g-2 mt-2">
+                                            <div class="col-md-5">
+                                                <label class="form-label small mb-1">N.º de comprobante o referencia</label>
+                                                <input type="text" name="referencia_pago" maxlength="60" class="form-control form-control-sm" placeholder="Ej: 123456789">
+                                            </div>
+                                            <div class="col-md-7">
+                                                <label class="form-label small mb-1">Foto o PDF del comprobante (máx. 5 MB)</label>
+                                                <input type="file" name="comprobante" accept="image/*,application/pdf" class="form-control form-control-sm">
+                                            </div>
+                                        </div>
+                                        <div class="small-muted mt-1">Si aún no pagas, puedes enviar el comprobante después desde <em>Mis pedidos</em>.
+                                            Preparamos tu pedido cuando verifiquemos el pago.</div>
+                                    </div>
+                                </div>
+                                <div class="col-12">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" name="acepta_privacidad" id="acepta_privacidad" required>
+                                        <label class="form-check-label small" for="acepta_privacidad">
+                                            Acepto que mis datos se usen solo para gestionar y entregar este pedido
+                                            (<a href="{% url 'privacidad' %}" target="_blank" class="text-info">política de privacidad</a>).
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="mt-4 d-flex justify-content-between">
+                                <button type="button" class="btn btn-outline-secondary text-light" onclick="mostrarPasoCarrito()"><i class="bi bi-arrow-left"></i> Volver al Carrito</button>
+                                <button type="submit" class="btn btn-neon"><i class="bi bi-check-circle-fill me-1"></i> Confirmar Pedido</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+{% endblock %}
+
+{% block scripts %}
+    <!-- JavaScript Principal -->
+    {{ catalogo|json_script:"catalogo-datos" }}
+    {{ metodos_comprobante|json_script:"metodos-comprobante" }}
+    <script>
+        // El carrito se guarda en el navegador para no perderlo al cambiar de categoría o recargar.
+        const CLAVE_CARRITO = 'carrito_upec';
+        const catalogo = JSON.parse(document.getElementById('catalogo-datos').textContent);
+        let carrito = cargarCarrito();
+
+        function cargarCarrito() {
+            let guardado = [];
+            try { guardado = JSON.parse(localStorage.getItem(CLAVE_CARRITO) || '[]'); } catch (e) { guardado = []; }
+            const avisos = [];
+            // Se actualiza con el precio y el stock reales; se quitan productos que ya no están a la venta
+            const vigente = [];
+            guardado.forEach(item => {
+                const p = catalogo[String(item.id)];
+                if (!p || p.stock <= 0) { avisos.push(item.name + ' ya no está disponible'); return; }
+                const cantidad = Math.min(item.quantity, p.stock);
+                if (cantidad < item.quantity) avisos.push(item.name + ': solo quedan ' + p.stock);
+                vigente.push({ id: item.id, name: p.nombre, price: parseFloat(p.precio), quantity: cantidad, stock: p.stock });
+            });
+            if (avisos.length) setTimeout(() => alert('Actualizamos tu carrito:\n• ' + avisos.join('\n• ')), 300);
+            return vigente;
+        }
+
+        function guardarCarrito() {
+            try { localStorage.setItem(CLAVE_CARRITO, JSON.stringify(carrito)); } catch (e) {}
+        }
+
+        function escaparHTML(texto) {
+            const div = document.createElement('div');
+            div.textContent = texto;
+            return div.innerHTML;
+        }
+
+        function agregarAlCarrito(id, nombre, precio, stock) {
+            let precioNum = parseFloat(precio);
+            let productoExistente = carrito.find(item => item.id === id);
+            if (productoExistente) {
+                if (productoExistente.quantity >= stock) {
+                    alert('Solo hay ' + stock + ' unidades disponibles de ' + nombre + '.');
+                    return;
+                }
+                productoExistente.quantity += 1;
+            } else {
+                carrito.push({ id: id, name: nombre, price: precioNum, quantity: 1, stock: stock });
+            }
+            actualizarCarritoUI();
+        }
+
+        function cambiarCantidad(index, delta) {
+            const item = carrito[index];
+            const maximo = (catalogo[String(item.id)] || {}).stock ?? item.stock;
+            if (delta > 0 && item.quantity >= maximo) {
+                alert('Solo hay ' + maximo + ' unidades disponibles de ' + item.name + '.');
+                return;
+            }
+            item.quantity += delta;
+            if (item.quantity <= 0) carrito.splice(index, 1);
+            actualizarCarritoUI();
+        }
+
+        function actualizarCarritoUI() {
+            let totalItems = 0;
+            let totalPrice = 0;
+            let listaHTML = '';
+
+            if (carrito.length === 0) {
+                listaHTML = '<li class="list-group-item bg-transparent text-light text-center border-0">El carrito está vacío.</li>';
+                document.getElementById('btn-checkout').disabled = true;
+            } else {
+                document.getElementById('btn-checkout').disabled = false;
+                carrito.forEach((item, index) => {
+                    totalItems += item.quantity;
+                    totalPrice += item.price * item.quantity;
+                    listaHTML += `
+                        <li class="list-group-item bg-transparent text-white d-flex justify-content-between align-items-center border-secondary">
+                            <div>
+                                <h6 class="mb-0 text-white">${escaparHTML(item.name)}</h6>
+                                <small class="text-info">$${item.price.toFixed(2)} c/u</small>
+                            </div>
+                            <div class="d-flex align-items-center gap-2">
+                                <div class="btn-group btn-group-sm" role="group">
+                                    <button class="btn btn-outline-info" onclick="cambiarCantidad(${index}, -1)">−</button>
+                                    <span class="btn btn-outline-info disabled text-white">${item.quantity}</span>
+                                    <button class="btn btn-outline-info" onclick="cambiarCantidad(${index}, 1)">+</button>
+                                </div>
+                                <span class="badge bg-info text-dark fw-bold">$${(item.price * item.quantity).toFixed(2)}</span>
+                                <button class="btn btn-outline-danger btn-sm p-0 px-2" onclick="eliminarDelCarrito(${index})">&times;</button>
+                            </div>
+                        </li>
+                    `;
+                });
+            }
+
+            document.getElementById('cart-count-side').innerText = totalItems;
+            document.getElementById('cart-badge').innerText = totalItems;
+            document.getElementById('cart-items-list').innerHTML = listaHTML;
+            document.getElementById('cart-total').innerText = '$' + totalPrice.toFixed(2);
+            document.getElementById('checkout-total-summary').innerText = 'Total: $' + totalPrice.toFixed(2);
+            guardarCarrito();
+        }
+        actualizarCarritoUI();
+
+        function eliminarDelCarrito(index) {
+            carrito.splice(index, 1);
+            actualizarCarritoUI();
+        }
+
+        function vaciarCarrito() {
+            carrito = [];
+            actualizarCarritoUI();
+            mostrarPasoCarrito();
+        }
+
+        const metodosConComprobante = JSON.parse(document.getElementById('metodos-comprobante').textContent);
+        function cambiarMetodoPago() {
+            const metodo = document.getElementById('metodo-pago').value;
+            document.getElementById('bloque-transferencia').style.display =
+                metodosConComprobante.includes(metodo) ? '' : 'none';
+        }
+        cambiarMetodoPago();
+
+        function cambiarModalidad() {
+            const entrega = document.getElementById('modalidad').value === 'entrega';
+            document.querySelectorAll('.campo-entrega').forEach(e => e.style.display = entrega ? '' : 'none');
+            document.getElementById('direccion').required = entrega;
+        }
+        cambiarModalidad();
+
+        function mostrarPasoCarrito() {
+            document.getElementById('step-cart').style.display = 'block';
+            document.getElementById('step-checkout').style.display = 'none';
+        }
+
+        function irACheckout() {
+            if (carrito.length > 0) {
+                // Solo se envían ids y cantidades; el servidor calcula el total con los precios reales
+                document.getElementById('carrito-oculto').value = JSON.stringify(
+                    carrito.map(item => ({ id: item.id, cantidad: item.quantity }))
+                );
+
+                document.getElementById('step-cart').style.display = 'none';
+                document.getElementById('step-checkout').style.display = 'block';
+            }
+        }
+    </script>
+
+{% endblock %}

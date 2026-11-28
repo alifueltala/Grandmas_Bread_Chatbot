@@ -1,0 +1,36 @@
+{% extends 'tienda/base.html' %}
+{% block titulo %}Despachos CEDI - {{ NOMBRE_SISTEMA }}{% endblock %}
+
+{% block contenido %}
+<h3 class="neon-title mb-1"><i class="bi bi-box-arrow-right"></i> Despachos al CEDI</h3>
+<p class="text-soft small mb-4">El CEDI consulta el despacho por la API (contrato común) y confirma la recepción con un identificador propio;
+    un reenvío no crea otra recepción. Ver <code>docs/CONTRATO_API.md</code>.</p>
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <form method="POST" class="card card-custom p-4">
+            {% csrf_token %}
+            <h5 class="text-info">Nuevo despacho</h5>
+            {% for campo in form %}<div class="mb-2"><label class="form-label small mb-1">{{ campo.label }}</label>{{ campo }}{{ campo.errors }}</div>{% endfor %}
+            {{ lineas.management_form }}
+            <label class="form-label small mt-2">Lotes y cantidades</label>
+            {% for f in lineas %}<div class="row g-2 mb-2"><div class="col-8">{{ f.lote }}</div><div class="col-4">{{ f.cantidad }}</div></div>{% endfor %}
+            <button class="btn btn-neon w-100 rounded-pill mt-2">Confirmar despacho</button>
+        </form>
+    </div>
+    <div class="col-lg-7">
+        <div class="card card-custom p-4">
+            <h5 class="text-info">Despachos</h5>
+            <table class="table table-dark table-sm align-middle mb-0">
+                <thead><tr class="text-info"><th>Código</th><th>Destino</th><th>Líneas</th><th>Estado</th></tr></thead>
+                {% for d in despachos %}
+                <tr><td>{{ d.codigo }}<br><small class="small-muted">{{ d.fecha_evento|date:"d/m H:i" }}</small></td><td>{{ d.destino }}</td>
+                    <td class="small">{% for l in d.lineas.all %}{{ l.cantidad }} × {{ l.lote.producto.name }} ({{ l.lote.codigo }}){% if not forloop.last %}<br>{% endif %}{% endfor %}</td>
+                    <td><span class="badge {% if d.estado == 'recibido' %}bg-success{% elif d.estado == 'discrepancia' %}bg-danger{% else %}bg-warning text-dark{% endif %}">{{ d.get_estado_display }}</span>
+                        {% if d.id_recepcion_cedi %}<br><small class="small-muted">Rec. {{ d.id_recepcion_cedi }}</small>{% endif %}</td></tr>
+                {% empty %}<tr><td colspan="4" class="text-soft text-center py-3">Sin despachos.</td></tr>{% endfor %}
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
