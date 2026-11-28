@@ -1,3 +1,4 @@
+
 """
 Django settings for perecederos_project project.
 
@@ -11,6 +12,7 @@ https://docs.djangoproject.com/en/6.1/ref/settings/
 """
 
 import os
+import dj_database_url
 from pathlib import Path
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -46,6 +48,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -78,12 +81,25 @@ WSGI_APPLICATION = 'perecederos_project.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': os.environ.get('DJANGO_DB', BASE_DIR / 'db.sqlite3'),
+# En producción, Render proporciona DATABASE_URL para conectar con Supabase.
+# En desarrollo local se conserva SQLite y no se modifica la base de datos existente.
+DATABASE_URL = os.environ.get('DATABASE_URL')
+
+if DATABASE_URL:
+    DATABASES = {
+        'default': dj_database_url.parse(
+            DATABASE_URL,
+            conn_max_age=600,
+            ssl_require=True,
+        )
     }
-}
+else:
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': os.environ.get('DJANGO_DB', BASE_DIR / 'db.sqlite3'),
+        }
+    }
 
 
 # Password validation
@@ -123,6 +139,16 @@ USE_TZ = True
 STATIC_URL = 'static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'  # destino de collectstatic al publicar
 
+# Archivos estáticos comprimidos para servir CSS y JavaScript en Render.
+STORAGES = {
+    'default': {
+        'BACKEND': 'django.core.files.storage.FileSystemStorage',
+    },
+    'staticfiles': {
+        'BACKEND': 'whitenoise.storage.CompressedManifestStaticFilesStorage',
+    },
+}
+
 
 AUTH_USER_MODEL = 'tienda.User'
 
@@ -157,3 +183,4 @@ if not DEBUG:
 # Nombre del sistema que se muestra en todas las pantallas (se puede cambiar sin tocar las plantillas)
 NOMBRE_SISTEMA = os.environ.get('NOMBRE_SISTEMA', "Grandma's Bread")
 SUBTITULO_SISTEMA = os.environ.get('SUBTITULO_SISTEMA', 'Panadería artesanal · Gestión de la cadena de suministro')
+
